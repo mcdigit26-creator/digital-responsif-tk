@@ -144,9 +144,9 @@
       </button>
     </nav>
 
-    <!-- Full-Screen Modal Overlay (for Articles, Video Player, PIN Unlock, etc.) -->
-    <div id="modal-overlay" class="hidden absolute inset-0 bg-slate-900/50 backdrop-blur-xs z-40 flex items-end sm:items-center justify-center p-0 sm:p-4">
-      <div id="modal-content" class="bg-white w-full sm:rounded-3xl rounded-t-3xl max-h-[88%] overflow-y-auto no-scrollbar shadow-2xl animate-fade-in">
+    <!-- Full-Screen Modal Overlay (for Articles, Video Player, etc.) -->
+    <div id="modal-overlay" class="hidden absolute inset-0 bg-slate-900/55 backdrop-blur-xs z-40 flex items-center justify-center p-5">
+      <div id="modal-content" class="bg-white w-full max-w-[360px] rounded-3xl max-h-[82%] overflow-y-auto no-scrollbar shadow-2xl animate-fade-in">
         <!-- Modal body injected here -->
       </div>
     </div>
@@ -478,7 +478,7 @@
     const videoData = [
       {
         id: 'v1',
-        title: 'Pengasuhan Responsif',
+        title: 'Tips 5 Menit Membuat Kesepakatan Gadget',
         duration: '03:45',
         channel: 'Tim PKM Univ. Kader Bangsa',
         thumbBg: 'from-[#1E88E5] to-[#64B5F6]',
@@ -1172,6 +1172,26 @@
             <h1 class="text-base font-extrabold">Modul Edukasi Orang Tua</h1>
           </div>
           <div class="px-5 pt-4 space-y-3">
+            <!-- Notif Card: Modul Edukasi Lengkap (PDF) -->
+            <div onclick="openModulPdf()" class="bg-gradient-to-r from-[#E3F2FD] to-sky-50 border border-sky-200 p-4 rounded-2xl shadow-xs flex items-center justify-between gap-3 cursor-pointer hover:border-[#1E88E5]/50 active:scale-[0.98] transition">
+              <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl bg-[#EF5350] text-white flex items-center justify-center shadow-xs shrink-0">
+                  <i data-lucide="file-text" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <div class="flex items-center gap-1.5 mb-0.5">
+                    <span class="text-[9px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200/80">Dalam Pengembangan</span>
+                    <span class="text-[10px] font-bold text-slate-400">PDF</span>
+                  </div>
+                  <h3 class="text-xs font-black text-slate-800 leading-snug">Klik untuk buka modul lengkap</h3>
+                  <p class="text-[11px] font-medium text-slate-500 mt-0.5">Panduan lengkap pengasuhan digital (format PDF)</p>
+                </div>
+              </div>
+              <div class="w-8 h-8 rounded-full bg-white text-[#1E88E5] flex items-center justify-center shadow-2xs shrink-0">
+                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+              </div>
+            </div>
+
             ${modulData.map(m => `
               <div onclick="openModulModal('${m.id}')" class="bg-white p-4 rounded-2xl border border-slate-100 shadow-xs cursor-pointer hover:border-[#1E88E5]/40 transition">
                 <div class="flex items-center justify-between mb-2">
@@ -1185,6 +1205,12 @@
           </div>
         </div>
       `;
+    }
+
+    function openModulPdf() {
+      // Nanti jika file PDF sudah diunggah ke GitHub (misal: modul-edukasi.pdf), hapus tanda // di baris bawah:
+      // window.open('./modul-edukasi.pdf', '_blank');
+      showToast('Modul lengkap (PDF) sedang dalam pengembangan.');
     }
 
     function openModulModal(id) {
