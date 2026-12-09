@@ -179,16 +179,14 @@
         childName: 'Ananda Arka',
         deviceName: 'Tablet / HP Arka',
         dailyLimit: 60,
-        usedMinutes: 35,
         apps: [
           { id: 'ytkids', name: 'YouTube Kids', icon: 'youtube', color: 'text-red-500 bg-red-50', status: 'Diizinkan' },
           { id: 'tiktok', name: 'TikTok', icon: 'music-2', color: 'text-slate-800 bg-slate-100', status: 'Diblokir' },
-          { id: 'browser', name: 'Browser Internet', icon: 'globe', color: 'text-blue-600 bg-blue-50', status: 'Diblokir' },
+          { id: 'roblox', name: 'Roblox', icon: 'gamepad-2', color: 'text-indigo-600 bg-indigo-50', status: 'Diblokir' },
         ]
       },
 
       // Flashcard State
-      flashcardCategory: 'Warna',
       flashcardIndex: 0,
       flashcardFlipped: false,
 
@@ -200,9 +198,9 @@
 
       // Jurnal Monitoring Logs
       gadgetLogs: [
-        { id: 1, date: 'Hari Ini, 09:30', duration: 35, content: 'YouTube Kids (Lagu Anak)', note: 'Didampingi Bunda, mau berhenti saat timer berbunyi.' },
-        { id: 2, date: 'Kemarin, 16:00', duration: 45, content: 'Game Edukasi Berhitung', note: 'Senang mencocokkan angka 1-10, lalu lanjut bermain bola.' },
-        { id: 3, date: '2 Hari Lalu, 10:15', duration: 30, content: 'Video Dongeng Nusantara', note: 'Menonton bersama, dilanjutkan tanya jawab tokoh cerita.' }
+        { id: 1, date: 'Hari Ini, 09:30', isToday: true, duration: 35, content: 'YouTube Kids (Lagu Anak)', note: 'Didampingi Bunda, mau berhenti saat timer berbunyi.' },
+        { id: 2, date: 'Kemarin, 16:00', isToday: false, duration: 45, content: 'Game Edukasi Berhitung', note: 'Senang mencocokkan angka 1-10, lalu lanjut bermain bola.' },
+        { id: 3, date: '2 Hari Lalu, 10:15', isToday: false, duration: 30, content: 'Video Dongeng Nusantara', note: 'Menonton bersama, dilanjutkan tanya jawab tokoh cerita.' }
       ],
 
       // Checklist Aktivitas Harian
@@ -433,25 +431,48 @@
       }
     ];
 
-    // Flashcard Dummy Data
-    const flashcardData = {
-      Warna: [
-        { front: 'Merah', emoji: '🔴', color: 'bg-red-50 border-red-200 text-red-600', back: 'Warna buah stroberi, apel, dan garis paling atas pelangi!' },
-        { front: 'Kuning', emoji: '🟡', color: 'bg-amber-50 border-amber-200 text-amber-600', back: 'Warna matahari pagi, pisang matang, dan bunga matahari!' },
-        { front: 'Biru', emoji: '🔵', color: 'bg-blue-50 border-blue-200 text-blue-600', back: 'Warna langit cerah dan air laut yang luas!' },
-        { front: 'Hijau', emoji: '🟢', color: 'bg-emerald-50 border-emerald-200 text-emerald-600', back: 'Warna daun segar, rumput taman, dan sayur bayam!' }
-      ],
-      Hewan: [
-        { front: 'Kucing', emoji: '🐱', color: 'bg-orange-50 border-orange-200 text-orange-600', back: 'Suaranya "Meong!" Suka bermain bola benang dan sangat lucu.' },
-        { front: 'Gajah', emoji: '🐘', color: 'bg-slate-100 border-slate-300 text-slate-700', back: 'Hewan darat besar yang memiliki belalai panjang dan telinga lebar.' },
-        { front: 'Kelinci', emoji: '🐰', color: 'bg-pink-50 border-pink-200 text-pink-600', back: 'Suka melompat-lompat dan makan wortel yang renyah!' }
-      ],
-      Buah: [
-        { front: 'Apel', emoji: '🍎', color: 'bg-red-50 border-red-200 text-red-600', back: 'Rasanya manis dan renyah, kaya vitamin agar tubuh kuat!' },
-        { front: 'Pisang', emoji: '🍌', color: 'bg-yellow-50 border-yellow-200 text-yellow-700', back: 'Kulitnya kuning, buahnya lembut, memberi energi untuk bermain!' },
-        { front: 'Semangka', emoji: '🍉', color: 'bg-emerald-50 border-emerald-200 text-emerald-600', back: 'Kulitnya hijau, isinya merah segar dan banyak mengandung air!' }
-      ]
-    };
+    // Flashcard Data (Konten Klien: Kartu 1 PILIH + Kartu 2-5 Dalam Pengembangan)
+    const flashcardData = [
+      {
+        id: 1,
+        code: 'PILIH',
+        title: 'Kartu 1: PILIH',
+        subtitle: 'Pilih Konten yang Tepat untuk Anak',
+        ready: true,
+        frontImage: './flashcard-1-depan.jpg',
+        backImage: './flashcard-1-belakang.jpg',
+        audioFront: 'Kartu 1, Pilih. Pilih konten yang tepat untuk anak. Apa yang dilihat anak saat menggunakan gadget? Konten yang tepat membantu gadget menjadi media belajar, bukan hanya hiburan. Anak hebat, berawal dari pilihan yang tepat.',
+        audioBack: 'Langkah Ibu memilih konten: Pertama, pilih konten sesuai usia anak. Kedua, pilih konten yang aman dan bermanfaat. Ketiga, hindari konten yang tidak sesuai perkembangan anak. Keempat, periksa dan tonton dulu sebelum diberikan kepada anak. Contoh kalimat untuk anak: Ibu lihat dulu videonya ya, kita pilih yang baik untuk adik. Pilihan Ibu hari ini, membentuk masa depan anak.'
+      },
+      {
+        id: 2,
+        code: 'ATUR',
+        title: 'Kartu 2: ATUR',
+        subtitle: 'Atur Durasi & Jadwal Gadget',
+        ready: false
+      },
+      {
+        id: 3,
+        code: 'DAMPINGI',
+        title: 'Kartu 3: DAMPINGI',
+        subtitle: 'Dampingi Anak Saat Bermain Gadget',
+        ready: false
+      },
+      {
+        id: 4,
+        code: 'ALIHKAN',
+        title: 'Kartu 4: ALIHKAN',
+        subtitle: 'Alihkan ke Aktivitas Tanpa Gadget',
+        ready: false
+      },
+      {
+        id: 5,
+        code: 'EVALUASI',
+        title: 'Kartu 5: EVALUASI',
+        subtitle: 'Evaluasi Kebiasaan & Perkembangan Anak',
+        ready: false
+      }
+    ];
 
     // Video Edukasi Dummy Data
     const videoData = [
@@ -600,10 +621,19 @@
       lucide.createIcons();
     }
 
+    // Helper: Hitung total durasi gadget hari ini dari Jurnal Monitoring
+    function getTodayUsedMinutes() {
+      return appState.gadgetLogs
+        .filter(log => log.isToday)
+        .reduce((total, log) => total + (parseInt(log.duration) || 0), 0);
+    }
+
     // ---------- TAB 1: BERANDA ----------
     function renderBeranda() {
       const p = appState.parental;
-      const pct = Math.min(100, Math.round((p.usedMinutes / p.dailyLimit) * 100));
+      const todayUsed = getTodayUsedMinutes();
+      const pct = Math.min(100, Math.round((todayUsed / p.dailyLimit) * 100));
+      const isOverLimit = todayUsed > p.dailyLimit;
       const activeStep = innovationSteps[appState.activeInnovationStep];
 
       return `
@@ -640,21 +670,21 @@
               <p class="text-xs text-slate-500 mt-0.5">Mari dampingi Ananda Arka bermain & belajar dengan sehat.</p>
             </div>
 
-            <!-- Quick Parental Control Summary Card -->
-            <div onclick="openSubView('aturan')" class="mt-4 p-3.5 rounded-2xl bg-gradient-to-r from-[#1E88E5] to-[#42A5F5] text-white shadow-md cursor-pointer active:scale-[0.99] transition">
+            <!-- Quick Parental Control Summary Card (Sinkron dari Jurnal Monitoring) -->
+            <div onclick="switchTab('jurnal')" class="mt-4 p-3.5 rounded-2xl bg-gradient-to-r ${isOverLimit ? 'from-[#EF5350] to-rose-500' : 'from-[#1E88E5] to-[#42A5F5]'} text-white shadow-md cursor-pointer active:scale-[0.99] transition">
               <div class="flex items-center justify-between mb-2">
                 <div class="flex items-center gap-2">
                   <i data-lucide="tablet-smartphone" class="w-4 h-4 text-[#FFF59D]"></i>
-                  <span class="text-xs font-bold">Perangkat Anak (${p.childName})</span>
+                  <span class="text-xs font-bold">Durasi Hari Ini (${p.childName})</span>
                 </div>
-                <span class="text-[10px] font-bold bg-white/20 px-2 py-0.5 rounded-full backdrop-blur-xs">Aktif</span>
+                <span class="text-[10px] font-bold bg-white/20 px-2 py-0.5 rounded-full backdrop-blur-xs">${isOverLimit ? 'Melebihi Batas' : 'Dari Jurnal'}</span>
               </div>
               <div class="flex items-end justify-between text-xs mb-1.5">
-                <span class="font-semibold text-blue-50">Terpakai <strong class="text-white text-sm">${p.usedMinutes} / ${p.dailyLimit} mnt</strong></span>
+                <span class="font-semibold text-blue-50">Tercatat <strong class="text-white text-sm">${todayUsed} / ${p.dailyLimit} mnt</strong></span>
                 <span class="font-bold text-[#FFF59D]">${pct}%</span>
               </div>
               <div class="w-full h-2 bg-black/20 rounded-full overflow-hidden">
-                <div class="h-full bg-[#FFD54F] rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+                <div class="h-full ${isOverLimit ? 'bg-white' : 'bg-[#FFD54F]'} rounded-full transition-all duration-300" style="width: ${pct}%"></div>
               </div>
             </div>
           </div>
@@ -915,6 +945,9 @@
     function renderJurnal() {
       const totalDone = appState.dailyChecklist.filter(c => c.done).length;
       const pctDone = Math.round((totalDone / appState.dailyChecklist.length) * 100);
+      const todayUsed = getTodayUsedMinutes();
+      const dailyLimit = appState.parental.dailyLimit;
+      const isOverLimit = todayUsed > dailyLimit;
 
       return `
         <div class="animate-fade-in">
@@ -939,19 +972,24 @@
               <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-xs">
                 <div class="flex items-center justify-between mb-3">
                   <h3 class="text-xs font-extrabold text-slate-800">Durasi Gadget Minggu Ini (Menit)</h3>
-                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#E8F5E9] text-[#43A047]">Aman (< 60m)</span>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${isOverLimit ? 'bg-[#FFEBEE] text-[#EF5350]' : 'bg-[#E8F5E9] text-[#43A047]'}">${isOverLimit ? 'Melebihi Batas (' + dailyLimit + 'm)' : 'Aman (≤ ' + dailyLimit + 'm)'}</span>
                 </div>
                 <div class="flex items-end justify-between h-24 gap-2 pt-2 px-1">
                   ${[
                     { d: 'Sen', v: 40 }, { d: 'Sel', v: 55 }, { d: 'Rab', v: 30 },
-                    { d: 'Kam', v: 45 }, { d: 'Jum', v: 35, active: true }, { d: 'Sab', v: 50 }, { d: 'Min', v: 25 }
-                  ].map(bar => `
+                    { d: 'Kam', v: 45 }, { d: 'Hari Ini', v: todayUsed, active: true }, { d: 'Sab', v: 50 }, { d: 'Min', v: 25 }
+                  ].map(bar => {
+                    const barHeight = Math.min(68, Math.max(8, Math.round((bar.v / Math.max(dailyLimit, 60)) * 60)));
+                    const barColor = bar.active ? (isOverLimit ? 'bg-[#EF5350]' : 'bg-[#1E88E5]') : 'bg-[#E3F2FD]';
+                    const textColor = bar.active ? (isOverLimit ? 'text-[#EF5350]' : 'text-[#1E88E5]') : 'text-slate-400';
+                    return `
                     <div class="flex-1 flex flex-col items-center gap-1">
                       <span class="text-[9px] font-bold text-slate-500">${bar.v}</span>
-                      <div class="w-full rounded-t-lg ${bar.active ? 'bg-[#1E88E5]' : 'bg-[#E3F2FD]'}" style="height: ${Math.round((bar.v / 60) * 60)}px"></div>
-                      <span class="text-[10px] font-bold ${bar.active ? 'text-[#1E88E5]' : 'text-slate-400'}">${bar.d}</span>
+                      <div class="w-full rounded-t-lg ${barColor}" style="height: ${barHeight}px"></div>
+                      <span class="text-[9px] font-bold ${textColor} truncate">${bar.d}</span>
                     </div>
-                  `).join('')}
+                  `;
+                  }).join('')}
                 </div>
               </div>
 
@@ -1039,9 +1077,12 @@
       const content = document.getElementById('log-content').value;
       const note = document.getElementById('log-note').value.trim() || 'Didampingi orang tua dengan baik.';
 
+      const now = new Date();
+      const jam = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
       appState.gadgetLogs.unshift({
         id: Date.now(),
-        date: 'Baru saja',
+        date: `Hari Ini, ${jam}`,
+        isToday: true,
         duration,
         content,
         note
@@ -1165,56 +1206,99 @@
 
     // ---------- SUB-VIEW: FLASHCARD ANAK ----------
     function renderFlashcardView() {
-      const list = flashcardData[appState.flashcardCategory];
-      const card = list[appState.flashcardIndex];
+      const card = flashcardData[appState.flashcardIndex];
 
       return `
         <div class="animate-fade-in">
           <div class="bg-amber-500 text-white px-4 py-3.5 flex items-center gap-3 sticky top-0 z-20">
             <button onclick="goBack()" class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center"><i data-lucide="arrow-left" class="w-5 h-5"></i></button>
-            <h1 class="text-base font-extrabold">Flashcard Anak</h1>
+            <div>
+              <h1 class="text-base font-extrabold leading-tight">Flashcard Pengasuhan</h1>
+              <p class="text-[10px] text-amber-100">Kartu Panduan Digital Responsif</p>
+            </div>
           </div>
 
           <div class="px-5 pt-4 space-y-4">
-            <!-- Category Pills -->
-            <div class="flex gap-2 justify-center">
-              ${Object.keys(flashcardData).map(cat => `
-                <button onclick="setFlashcardCat('${cat}')" class="px-4 py-1.5 rounded-full text-xs font-extrabold transition ${appState.flashcardCategory === cat ? 'bg-amber-500 text-white shadow-xs' : 'bg-white text-slate-600 border border-slate-200'}">
-                  ${cat}
+            <!-- Card Selector Pills (Kartu 1 - 5) -->
+            <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
+              ${flashcardData.map((item, idx) => `
+                <button onclick="selectFlashcard(${idx})" class="shrink-0 px-3 py-1.5 rounded-full text-[11px] font-extrabold transition ${appState.flashcardIndex === idx ? 'bg-amber-500 text-white shadow-xs' : 'bg-white text-slate-600 border border-slate-200'}">
+                  ${item.id}. ${item.code}
                 </button>
               `).join('')}
             </div>
 
-            <!-- Interactive 3D Flip Card -->
-            <div onclick="flipFlashcard()" class="perspective-1000 w-full h-64 cursor-pointer select-none">
-              <div class="relative w-full h-full transition-transform duration-500 transform-style-3d ${appState.flashcardFlipped ? 'rotate-y-180' : ''}">
-                <!-- Front -->
-                <div class="absolute inset-0 backface-hidden rounded-3xl border-2 ${card.color} shadow-md flex flex-col items-center justify-center p-6 text-center">
-                  <span class="text-7xl mb-3">${card.emoji}</span>
-                  <h2 class="text-2xl font-black">${card.front}</h2>
-                  <span class="mt-3 text-[11px] font-bold opacity-70 flex items-center gap-1"><i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i> Ketuk kartu untuk balik</span>
-                </div>
-                <!-- Back -->
-                <div class="absolute inset-0 backface-hidden rotate-y-180 rounded-3xl bg-white border-2 border-amber-300 shadow-md flex flex-col items-center justify-center p-6 text-center">
-                  <span class="text-3xl mb-2">${card.emoji}</span>
-                  <h3 class="text-lg font-black text-slate-800 mb-2">${card.front}</h3>
-                  <p class="text-sm font-semibold text-slate-600 leading-relaxed">${card.back}</p>
+            ${card.ready ? `
+              <!-- Interactive 3D Flip Card (Bolak-Balik) -->
+              <div onclick="flipFlashcard()" class="perspective-1000 w-full aspect-[4/5] max-h-[470px] mx-auto cursor-pointer select-none">
+                <div class="relative w-full h-full transition-transform duration-500 transform-style-3d ${appState.flashcardFlipped ? 'rotate-y-180' : ''}">
+                  <!-- Sisi Depan -->
+                  <div class="absolute inset-0 backface-hidden rounded-3xl border-2 border-pink-200 bg-white shadow-lg overflow-hidden flex flex-col">
+                    <img src="${card.frontImage}" alt="${card.title} Depan" class="w-full h-full object-contain bg-[#FFF8F0]" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
+                    <!-- Fallback jika file gambar belum diunggah -->
+                    <div class="hidden w-full h-full p-6 bg-gradient-to-b from-pink-50 to-amber-50 flex flex-col items-center justify-center text-center">
+                      <span class="px-3 py-1 rounded-full bg-pink-500 text-white text-[10px] font-extrabold mb-2">KARTU 1 — DEPAN</span>
+                      <h2 class="text-3xl font-black text-pink-600 mb-1">PILIH</h2>
+                      <p class="text-sm font-extrabold text-slate-800 mb-3">Pilih Konten yang Tepat untuk Anak</p>
+                      <p class="text-xs font-semibold text-slate-600 leading-relaxed bg-white/80 p-3 rounded-2xl">Konten yang tepat membantu gadget menjadi media belajar, bukan hanya hiburan.</p>
+                    </div>
+                  </div>
+
+                  <!-- Sisi Belakang -->
+                  <div class="absolute inset-0 backface-hidden rotate-y-180 rounded-3xl border-2 border-pink-300 bg-white shadow-lg overflow-hidden flex flex-col">
+                    <img src="${card.backImage}" alt="${card.title} Belakang" class="w-full h-full object-contain bg-[#FFF8F0]" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
+                    <!-- Fallback jika file gambar belum diunggah -->
+                    <div class="hidden w-full h-full p-5 bg-gradient-to-b from-amber-50 to-pink-50 flex flex-col justify-center text-left space-y-2">
+                      <span class="self-center px-3 py-1 rounded-full bg-pink-500 text-white text-[10px] font-extrabold">KARTU 1 — BELAKANG</span>
+                      <h3 class="text-sm font-black text-slate-800 text-center">Langkah Ibu Memilih Konten</h3>
+                      <ul class="text-[11px] font-semibold text-slate-700 space-y-1 list-disc pl-4">
+                        <li>Pilih konten sesuai usia anak.</li>
+                        <li>Pilih konten yang aman dan bermanfaat.</li>
+                        <li>Hindari konten yang tidak sesuai perkembangan anak.</li>
+                        <li>Periksa dan tonton dulu sebelum diberikan kepada anak.</li>
+                      </ul>
+                      <p class="text-[11px] italic text-blue-800 bg-blue-50 p-2.5 rounded-xl text-center">"Ibu lihat dulu videonya, ya. Kita pilih yang baik untuk adik."</p>
+                    </div>
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <!-- Audio Button (Web Speech API) -->
-            <button onclick="speakFlashcard('${card.front}. ${card.back}')" class="w-full bg-[#1E88E5] hover:bg-blue-700 text-white font-extrabold py-3 rounded-2xl shadow-sm flex items-center justify-center gap-2 text-xs transition active:scale-95">
-              <i data-lucide="volume-2" class="w-4 h-4"></i> Dengar Suara (Bahasa Indonesia)
-            </button>
+              <!-- Petunjuk Balik Kartu -->
+              <div class="flex items-center justify-center">
+                <button onclick="flipFlashcard()" class="px-4 py-1.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-extrabold flex items-center gap-1.5 active:scale-95 transition">
+                  <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
+                  ${appState.flashcardFlipped ? 'Lihat Sisi Depan Kartu' : 'Ketuk Kartu untuk Balik (Sisi Belakang)'}
+                </button>
+              </div>
+
+              <!-- Audio Button (Web Speech API) -->
+              <button onclick="speakCurrentFlashcard()" class="w-full bg-[#1E88E5] hover:bg-blue-700 text-white font-extrabold py-3 rounded-2xl shadow-sm flex items-center justify-center gap-2 text-xs transition active:scale-95">
+                <i data-lucide="volume-2" class="w-4 h-4"></i>
+                Dengar Suara (${appState.flashcardFlipped ? 'Sisi Belakang' : 'Sisi Depan'})
+              </button>
+            ` : `
+              <!-- Placeholder Kartu 2, 3, 4, 5: Dalam Pengembangan -->
+              <div class="w-full aspect-[4/5] max-h-[420px] mx-auto rounded-3xl border-2 border-dashed border-amber-300 bg-gradient-to-b from-amber-50/70 to-white shadow-xs flex flex-col items-center justify-center p-6 text-center">
+                <div class="w-20 h-20 rounded-3xl bg-amber-100 text-amber-600 flex items-center justify-center mb-4 shadow-inner">
+                  <i data-lucide="wrench" class="w-10 h-10"></i>
+                </div>
+                <span class="px-3 py-1 rounded-full bg-amber-500/15 text-amber-700 text-[10px] font-extrabold uppercase tracking-wider mb-2">
+                  ${card.title}
+                </span>
+                <h2 class="text-xl font-black text-slate-800 mb-1.5">Dalam Pengembangan</h2>
+                <p class="text-xs font-semibold text-slate-500 max-w-[240px] leading-relaxed">
+                  Konten flashcard <strong>${card.subtitle}</strong> sedang disiapkan dan akan segera tersedia.
+                </p>
+              </div>
+            `}
 
             <!-- Prev / Next Controls -->
             <div class="flex items-center justify-between pt-1">
-              <button onclick="moveFlashcard(-1)" class="px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 flex items-center gap-1">
+              <button onclick="moveFlashcard(-1)" class="px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 flex items-center gap-1 active:scale-95 transition">
                 <i data-lucide="chevron-left" class="w-4 h-4"></i> Sebelumnya
               </button>
-              <span class="text-xs font-extrabold text-slate-500">${appState.flashcardIndex + 1} / ${list.length}</span>
-              <button onclick="moveFlashcard(1)" class="px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 flex items-center gap-1">
+              <span class="text-xs font-extrabold text-slate-500">Kartu ${appState.flashcardIndex + 1} / ${flashcardData.length}</span>
+              <button onclick="moveFlashcard(1)" class="px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 flex items-center gap-1 active:scale-95 transition">
                 Berikutnya <i data-lucide="chevron-right" class="w-4 h-4"></i>
               </button>
             </div>
@@ -1223,10 +1307,10 @@
       `;
     }
 
-    function setFlashcardCat(cat) {
-      appState.flashcardCategory = cat;
-      appState.flashcardIndex = 0;
+    function selectFlashcard(idx) {
+      appState.flashcardIndex = idx;
       appState.flashcardFlipped = false;
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
       render();
     }
     function flipFlashcard() {
@@ -1234,12 +1318,15 @@
       render();
     }
     function moveFlashcard(dir) {
-      const list = flashcardData[appState.flashcardCategory];
-      appState.flashcardIndex = (appState.flashcardIndex + dir + list.length) % list.length;
+      appState.flashcardIndex = (appState.flashcardIndex + dir + flashcardData.length) % flashcardData.length;
       appState.flashcardFlipped = false;
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
       render();
     }
-    function speakFlashcard(text) {
+    function speakCurrentFlashcard() {
+      const card = flashcardData[appState.flashcardIndex];
+      if (!card || !card.ready) return;
+      const text = appState.flashcardFlipped ? card.audioBack : card.audioFront;
       if ('speechSynthesis' in window) {
         window.speechSynthesis.cancel();
         const utter = new SpeechSynthesisUtterance(text);
