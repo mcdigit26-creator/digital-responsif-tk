@@ -1,0 +1,1604 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Pengasuhan Digital Responsif — Dummy App</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Plus Jakarta Sans & Nunito -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            display: ['"Nunito"', 'sans-serif'],
+          },
+          colors: {
+            skyBrand: '#1E88E5',
+            skySoft: '#E3F2FD',
+            sunBrand: '#FFD54F',
+            sunSoft: '#FFF8E1',
+            mintBrand: '#43A047',
+            mintSoft: '#E8F5E9',
+            coralBrand: '#EF5350',
+            coralSoft: '#FFEBEE',
+            grapeBrand: '#AB47BC',
+            grapeSoft: '#F3E5F5',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    h1, h2, h3, .font-display {
+      font-family: 'Nunito', sans-serif;
+    }
+    /* Hide scrollbar for clean mobile feel */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* 3D Flip Card for Flashcard */
+    .perspective-1000 {
+      perspective: 1000px;
+    }
+    .transform-style-3d {
+      transform-style: preserve-3d;
+    }
+    .backface-hidden {
+      backface-visibility: hidden;
+    }
+    .rotate-y-180 {
+      transform: rotateY(180deg);
+    }
+    /* Smooth fade-in animation */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.22s ease-out forwards;
+    }
+  </style>
+
+  <!-- Konfigurasi PWA & Ikon -->
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#0284C7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Pengasuhan Digital">
+<link rel="apple-touch-icon" href="./icon-192.png">
+
+</head>
+<body class="min-h-screen bg-gradient-to-br from-[#E3F2FD] via-[#F5FAFF] to-[#FFF8E1] text-slate-800 flex flex-col items-center justify-center sm:py-6 sm:px-4">
+
+  <!-- Desktop Viewport Switcher (Only visible on sm+ screens) -->
+  <div id="desktop-controls" class="hidden sm:flex items-center justify-between w-full max-w-[420px] mb-3 px-2 transition-all duration-300">
+    <div class="flex items-center gap-2 text-xs font-semibold text-slate-600">
+      <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+      <span>Pratinjau Interaktif</span>
+    </div>
+    <div class="inline-flex bg-white/90 backdrop-blur p-1 rounded-xl shadow-sm border border-slate-200/80">
+      <button onclick="setViewportMode('phone')" id="btn-mode-phone" class="px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 bg-[#1E88E5] text-white transition">
+        <i data-lucide="smartphone" class="w-3.5 h-3.5"></i> Mode HP
+      </button>
+      <button onclick="setViewportMode('full')" id="btn-mode-full" class="px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 text-slate-600 hover:bg-slate-100 transition">
+        <i data-lucide="monitor" class="w-3.5 h-3.5"></i> Full Width
+      </button>
+    </div>
+  </div>
+
+  <!-- Main App Shell (Phone Frame on Desktop, Fullscreen on Mobile) -->
+  <div id="app-shell" class="relative w-full h-screen sm:h-[820px] sm:max-h-[90vh] sm:max-w-[420px] bg-[#F8FBFF] sm:rounded-[36px] sm:shadow-[0_24px_60px_-15px_rgba(30,136,229,0.22)] sm:border-[8px] sm:border-slate-900/90 flex flex-col overflow-hidden transition-all duration-300">
+
+    <!-- Simulated Phone Status Bar (Desktop Phone Mode only) -->
+    <div id="phone-status-bar" class="hidden sm:flex items-center justify-between px-6 pt-2.5 pb-1.5 bg-white text-[11px] font-bold text-slate-700 shrink-0 select-none">
+      <span>10:00</span>
+      <div class="w-20 h-4 bg-slate-900 rounded-full mx-auto"></div>
+      <div class="flex items-center gap-1.5">
+        <i data-lucide="wifi" class="w-3.5 h-3.5"></i>
+        <i data-lucide="battery-full" class="w-4 h-4"></i>
+      </div>
+    </div>
+
+    <!-- Scrollable Main Content Container -->
+    <main id="main-content" class="flex-1 overflow-y-auto no-scrollbar pb-24 relative">
+      <!-- Dynamic Views Rendered Here -->
+    </main>
+
+    <!-- Bottom Navigation Bar (4 Tabs) -->
+    <nav id="bottom-nav" class="absolute bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-slate-200/80 px-2 pt-2 pb-3 sm:pb-3.5 flex items-center justify-around z-30 shadow-[0_-6px_20px_rgba(0,0,0,0.03)]">
+      <button onclick="switchTab('beranda')" id="nav-beranda" class="nav-btn flex flex-col items-center gap-1 px-3 py-1 rounded-xl transition text-[#1E88E5]">
+        <i data-lucide="home" class="w-5 h-5"></i>
+        <span class="text-[11px] font-bold">Beranda</span>
+      </button>
+      <button onclick="switchTab('aktivitas')" id="nav-aktivitas" class="nav-btn flex flex-col items-center gap-1 px-3 py-1 rounded-xl transition text-slate-400">
+        <i data-lucide="shapes" class="w-5 h-5"></i>
+        <span class="text-[11px] font-bold">Aktivitas</span>
+      </button>
+      <button onclick="switchTab('jurnal')" id="nav-jurnal" class="nav-btn flex flex-col items-center gap-1 px-3 py-1 rounded-xl transition text-slate-400">
+        <i data-lucide="calendar-check-2" class="w-5 h-5"></i>
+        <span class="text-[11px] font-bold">Jurnal</span>
+      </button>
+      <button onclick="switchTab('profil')" id="nav-profil" class="nav-btn flex flex-col items-center gap-1 px-3 py-1 rounded-xl transition text-slate-400">
+        <i data-lucide="user-circle-2" class="w-5 h-5"></i>
+        <span class="text-[11px] font-bold">Profil</span>
+      </button>
+    </nav>
+
+    <!-- Full-Screen Modal Overlay (for Articles, Video Player, PIN Unlock, etc.) -->
+    <div id="modal-overlay" class="hidden absolute inset-0 bg-slate-900/50 backdrop-blur-xs z-40 flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div id="modal-content" class="bg-white w-full sm:rounded-3xl rounded-t-3xl max-h-[88%] overflow-y-auto no-scrollbar shadow-2xl animate-fade-in">
+        <!-- Modal body injected here -->
+      </div>
+    </div>
+
+    <!-- Child Lock Screen Overlay (Mockup Parental Control Simulation) -->
+    <div id="child-lock-overlay" class="hidden absolute inset-0 z-50 bg-gradient-to-b from-[#1E88E5] via-[#42A5F5] to-[#FFF8E1] flex flex-col items-center justify-between p-6 text-center animate-fade-in overflow-y-auto">
+      <div class="w-full flex justify-between items-center pt-2">
+        <span class="px-3 py-1 rounded-full bg-white/25 text-white text-xs font-bold backdrop-blur-sm flex items-center gap-1.5">
+          <i data-lucide="lock" class="w-3.5 h-3.5"></i> Mode Terkunci (Simulasi)
+        </span>
+        <span class="text-white/90 text-xs font-bold">Ananda Arka</span>
+      </div>
+
+      <div class="my-auto py-4 flex flex-col items-center">
+        <!-- Cheerful Rainbow & Sun SVG -->
+        <div class="w-40 h-40 bg-white/90 rounded-full shadow-xl flex items-center justify-center mb-5 p-4 border-4 border-[#FFD54F]">
+          <svg viewBox="0 0 120 120" class="w-full h-full">
+            <path d="M18 82 A42 42 0 0 1 102 82" fill="none" stroke="#EF5350" stroke-width="8" stroke-linecap="round"/>
+            <path d="M26 82 A34 34 0 0 1 94 82" fill="none" stroke="#FFD54F" stroke-width="8" stroke-linecap="round"/>
+            <path d="M34 82 A26 26 0 0 1 86 82" fill="none" stroke="#43A047" stroke-width="8" stroke-linecap="round"/>
+            <path d="M42 82 A18 18 0 0 1 78 82" fill="none" stroke="#1E88E5" stroke-width="8" stroke-linecap="round"/>
+            <circle cx="24" cy="84" r="10" fill="#E3F2FD"/>
+            <circle cx="34" cy="86" r="8" fill="#E3F2FD"/>
+            <circle cx="96" cy="84" r="10" fill="#E3F2FD"/>
+            <circle cx="86" cy="86" r="8" fill="#E3F2FD"/>
+            <circle cx="60" cy="30" r="10" fill="#FFD54F"/>
+          </svg>
+        </div>
+
+        <h2 class="text-2xl font-black text-white drop-shadow-sm leading-tight mb-2">
+          Waktu Bermain Gadget Hari Ini Sudah Selesai!
+        </h2>
+        <p class="text-sm font-semibold text-white/95 bg-slate-900/15 rounded-2xl px-4 py-3 mb-5">
+          Hebat sekali, Arka! Yuk ajak Bunda bermain <span class="text-[#FFF59D] font-extrabold underline">Menggambar Pelangi</span> sekarang!
+        </p>
+
+        <button onclick="openActivityFromLock('menggambar-pelangi')" class="w-full bg-[#FFD54F] hover:bg-amber-400 text-slate-900 font-extrabold py-3.5 px-5 rounded-2xl shadow-lg flex items-center justify-center gap-2 transition active:scale-95 mb-3">
+          <i data-lucide="palette" class="w-5 h-5"></i>
+          Buka Panduan Menggambar Pelangi
+        </button>
+      </div>
+
+      <!-- Parent PIN Unlock Section -->
+      <div class="w-full bg-white/95 backdrop-blur rounded-2xl p-4 shadow-lg border border-slate-100">
+        <p class="text-xs font-bold text-slate-600 mb-2">Buka Kunci (PIN Orang Tua: <span class="text-[#1E88E5]">1234</span>)</p>
+        <div class="flex gap-2">
+          <input id="pin-unlock-input" type="password" maxlength="4" placeholder="Masukkan PIN 1234" class="flex-1 bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-center font-bold tracking-widest text-sm focus:outline-none focus:ring-2 focus:ring-[#1E88E5]" />
+          <button onclick="verifyUnlockPin()" class="bg-[#1E88E5] hover:bg-blue-700 text-white font-bold px-4 py-2 rounded-xl text-sm transition">
+            Buka
+          </button>
+        </div>
+        <p id="pin-error-msg" class="hidden text-[11px] text-[#EF5350] font-bold mt-1.5">PIN salah! Gunakan PIN simulasi: 1234</p>
+      </div>
+    </div>
+
+    <!-- Floating Toast Notification -->
+    <div id="toast-box" class="hidden absolute top-14 left-4 right-4 z-50 bg-slate-900/95 text-white px-4 py-3 rounded-2xl shadow-xl flex items-center gap-3 text-xs font-semibold animate-fade-in">
+      <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+      <span id="toast-text">Berhasil disimpan!</span>
+    </div>
+
+  </div>
+
+  <!-- Application Logic & Dummy Data -->
+  <script>
+    // ==========================================
+    // 1. STATE & DUMMY DATA
+    // ==========================================
+    const appState = {
+      activeTab: 'beranda',
+      activeSubView: null, // 'modul', 'flashcard', 'video', 'konsultasi', 'aturan', 'detail-aktivitas'
+      selectedActivityId: null,
+      selectedCategory: 'semua',
+      jurnalSubTab: 'monitoring', // 'monitoring' | 'checklist'
+      activeInnovationStep: 0,
+      offlineMode: false,
+
+      // Parental Control Mockup State
+      parental: {
+        childName: 'Ananda Arka',
+        deviceName: 'Tablet / HP Arka',
+        pairingCode: '123-456',
+        dailyLimit: 60,
+        usedMinutes: 35,
+        isLocked: false,
+        apps: [
+          { id: 'ytkids', name: 'YouTube Kids', icon: 'youtube', color: 'text-red-500 bg-red-50', status: 'Diizinkan' },
+          { id: 'tiktok', name: 'TikTok', icon: 'music-2', color: 'text-slate-800 bg-slate-100', status: 'Diblokir' },
+          { id: 'puzzle', name: 'Game Puzzle Edukasi', icon: 'puzzle', color: 'text-amber-600 bg-amber-50', status: 'Dibatasi' },
+          { id: 'browser', name: 'Browser Internet', icon: 'globe', color: 'text-blue-600 bg-blue-50', status: 'Diblokir' },
+        ]
+      },
+
+      // Flashcard State
+      flashcardCategory: 'Warna',
+      flashcardIndex: 0,
+      flashcardFlipped: false,
+
+      // Saved Activity Notes & Completed Status
+      activityNotes: {
+        'menggambar-pelangi': 'Arka sangat antusias memilih warna merah dan kuning, lalu bercerita tentang hujan.'
+      },
+      completedActivities: ['merapikan-mainan'],
+
+      // Jurnal Monitoring Logs
+      gadgetLogs: [
+        { id: 1, date: 'Hari Ini, 09:30', duration: 35, content: 'YouTube Kids (Lagu Anak)', note: 'Didampingi Bunda, mau berhenti saat timer berbunyi.' },
+        { id: 2, date: 'Kemarin, 16:00', duration: 45, content: 'Game Edukasi Berhitung', note: 'Senang mencocokkan angka 1-10, lalu lanjut bermain bola.' },
+        { id: 3, date: '2 Hari Lalu, 10:15', duration: 30, content: 'Video Dongeng Nusantara', note: 'Menonton bersama, dilanjutkan tanya jawab tokoh cerita.' }
+      ],
+
+      // Checklist Aktivitas Harian
+      dailyChecklist: [
+        { id: 'c1', label: 'Merapikan mainan setelah bermain', done: true },
+        { id: 'c2', label: 'Mencuci tangan sebelum makan', done: true },
+        { id: 'c3', label: 'Bermain aktivitas seru tanpa gadget', done: true },
+        { id: 'c4', label: 'Membaca cerita bersama Ayah/Bunda', done: false },
+        { id: 'c5', label: 'Menyiram tanaman di halaman', done: false }
+      ],
+
+      // Chat Konsultasi
+      chatMessages: [
+        { sender: 'guru', name: 'Ibu Sari (Guru TK Bina Bangsa 2)', time: '08:45', text: 'Assalamu’alaikum Bunda Rina! Bagaimana perkembangan aturan gadget Ananda Arka di rumah minggu ini?' },
+        { sender: 'ortu', name: 'Bunda Rina', time: '09:02', text: 'Wa’alaikumussalam Bu Sari. Alhamdulillah sudah mulai mau berhenti saat 30 menit, tapi kadang masih minta tambah sore hari.' },
+        { sender: 'guru', name: 'Ibu Sari (Guru TK Bina Bangsa 2)', time: '09:05', text: 'Bagus sekali progresnya, Bunda! Saat sore hari, coba alihkan langsung ke aktivitas "Menggambar Pelangi" atau "Bermain Plastisin" sebelum Arka merasa bosan ya.' }
+      ]
+    };
+
+    // 5 Steps Model Inovasi Pengasuhan
+    const innovationSteps = [
+      { key: 'PILIH', icon: 'search', color: 'bg-[#F3E5F5] text-[#AB47BC] border-purple-200', desc: 'Pilih konten edukatif yang sesuai usia anak (4–6 tahun) dan bebas iklan berbahaya.' },
+      { key: 'ATUR', icon: 'clock', color: 'bg-[#E3F2FD] text-[#1E88E5] border-blue-200', desc: 'Atur durasi (maksimal 60 menit/hari) dan buat kesepakatan jadwal bersama anak.' },
+      { key: 'DAMPINGI', icon: 'users', color: 'bg-[#E8F5E9] text-[#43A047] border-emerald-200', desc: 'Dampingi anak saat menggunakan gadget agar terjadi interaksi komunikasi dua arah.' },
+      { key: 'ALIHKAN', icon: 'sparkles', color: 'bg-[#FFF8E1] text-amber-600 border-amber-200', desc: 'Ajak anak melakukan aktivitas seru tanpa gadget untuk melatih motorik & kreativitas.' },
+      { key: 'EVALUASI', icon: 'bar-chart-3', color: 'bg-[#FFEBEE] text-[#EF5350] border-red-200', desc: 'Pantau kebiasaan, keterlibatan, dan perkembangan anak melalui Jurnal Monitoring.' }
+    ];
+
+    // 6 Kategori Aktivitas
+    const activityCategories = [
+      { id: 'semua', label: 'Semua', badge: 'bg-slate-800 text-white' },
+      { id: 'kognitif', label: 'A. Kognitif', short: 'Edukasi Kognitif', badge: 'bg-[#E3F2FD] text-[#1E88E5]' },
+      { id: 'bahasa', label: 'B. Bahasa', short: 'Bahasa & Literasi', badge: 'bg-[#FFF8E1] text-amber-700' },
+      { id: 'motorik', label: 'C. Motorik', short: 'Motorik & Gerak', badge: 'bg-[#E8F5E9] text-[#43A047]' },
+      { id: 'seni', label: 'D. Seni', short: 'Seni & Kreativitas', badge: 'bg-[#F3E5F5] text-[#AB47BC]' },
+      { id: 'sosial', label: 'E. Sosial', short: 'Sosial & Emosional', badge: 'bg-[#FFEBEE] text-[#EF5350]' },
+      { id: 'harian', label: 'F. Sehari-hari', short: 'Kegiatan Sehari-hari', badge: 'bg-teal-50 text-teal-700' }
+    ];
+
+    // 10 Realistic Activities across 6 categories
+    const activitiesData = [
+      {
+        id: 'menggambar-pelangi',
+        category: 'seni',
+        categoryLabel: 'Seni & Kreativitas',
+        title: 'Menggambar Pelangi',
+        age: '4–6 tahun',
+        duration: '± 20 menit',
+        emoji: '🌈',
+        bgSoft: 'bg-[#F3E5F5]',
+        accent: 'text-[#AB47BC]',
+        tools: 'Kertas gambar, krayon/pensil warna, contoh gambar pelangi.',
+        steps: [
+          'Ajak anak memilih warna kesukaannya dari kotak krayon.',
+          'Tunjukkan contoh gambar pelangi dan sebutkan urutan warnanya bersama.',
+          'Biarkan anak menggambar dan mewarnai pelangi sendiri sesuai imajinasinya.',
+          'Berikan apresiasi hangat dan pujian atas hasil karyanya.'
+        ]
+      },
+      {
+        id: 'sortir-warna',
+        category: 'kognitif',
+        categoryLabel: 'Edukasi Kognitif',
+        title: 'Mengelompokkan Warna & Bentuk',
+        age: '4–5 tahun',
+        duration: '± 15 menit',
+        emoji: '🧩',
+        bgSoft: 'bg-[#E3F2FD]',
+        accent: 'text-[#1E88E5]',
+        tools: 'Balok mainan warna-warni atau tutup botol plastik, 3 mangkuk kecil.',
+        steps: [
+          'Campurkan semua balok atau tutup botol di atas meja.',
+          'Minta anak mengelompokkan benda berdasarkan warna yang sama ke dalam mangkuk.',
+          'Hitung bersama jumlah benda di setiap mangkuk.',
+          'Tanyakan warna mana yang paling banyak dan paling sedikit.'
+        ]
+      },
+      {
+        id: 'berhitung-kancing',
+        category: 'kognitif',
+        categoryLabel: 'Edukasi Kognitif',
+        title: 'Berhitung dengan Benda Rumah',
+        age: '5–6 tahun',
+        duration: '± 15 menit',
+        emoji: '🔢',
+        bgSoft: 'bg-[#E3F2FD]',
+        accent: 'text-[#1E88E5]',
+        tools: 'Sendok plastik, kancing besar, atau buah-buahan kecil.',
+        steps: [
+          'Siapkan kartu angka 1 sampai 10 di atas kertas.',
+          'Minta anak mengambil jumlah benda sesuai angka yang ditunjuk.',
+          'Lakukan penjumlahan sederhana sambil bermain peran belanja.',
+          'Beri tepuk tangan setiap anak berhasil menghitung tepat.'
+        ]
+      },
+      {
+        id: 'mendongeng-boneka',
+        category: 'bahasa',
+        categoryLabel: 'Bahasa & Literasi',
+        title: 'Mendongeng dengan Boneka Tangan',
+        age: '4–6 tahun',
+        duration: '± 20 menit',
+        emoji: '📖',
+        bgSoft: 'bg-[#FFF8E1]',
+        accent: 'text-amber-700',
+        tools: 'Buku cerita bergambar atau boneka tangan / kaus kaki bersih.',
+        steps: [
+          'Duduk nyaman bersama anak dan kenalkan tokoh boneka.',
+          'Bacakan cerita dengan intonasi suara yang ekspresif dan ceria.',
+          'Ajak anak menebak kelanjutan cerita atau menirukan suara hewan.',
+          'Tanyakan pesan baik apa yang bisa dipelajari dari cerita tersebut.'
+        ]
+      },
+      {
+        id: 'senam-irama',
+        category: 'motorik',
+        categoryLabel: 'Motorik & Gerak',
+        title: 'Senam Ceria & Lompat Lingkaran',
+        age: '4–6 tahun',
+        duration: '± 15 menit',
+        emoji: '🤸',
+        bgSoft: 'bg-[#E8F5E9]',
+        accent: 'text-[#43A047]',
+        tools: 'Lakban kertas atau bantal kecil sebagai penanda pijakan lantai.',
+        steps: [
+          'Buat 5 lingkaran atau jalur zig-zag di lantai ruang tamu.',
+          'Ajak anak melakukan pemanasan ringan dengan menggerakkan tangan.',
+          'Minta anak melompat dari satu lingkaran ke lingkaran lain sambil berhitung.',
+          'Akhiri dengan minum air putih bersama dan beristirahat.'
+        ]
+      },
+      {
+        id: 'bermain-plastisin',
+        category: 'seni',
+        categoryLabel: 'Seni & Kreativitas',
+        title: 'Membentuk Hewan dari Plastisin',
+        age: '4–6 tahun',
+        duration: '± 25 menit',
+        emoji: '🎨',
+        bgSoft: 'bg-[#F3E5F5]',
+        accent: 'text-[#AB47BC]',
+        tools: 'Plastisin (lilin mainan) aman untuk anak, alas meja.',
+        steps: [
+          'Ajak anak meremas dan menggulung plastisin untuk melatih motorik halus.',
+          'Pilih satu hewan favorit anak (misal: ulat, kura-kura, atau ikan).',
+          'Bantu anak merangkai bentuk kepala, badan, dan mata hewan.',
+          'Pajang hasil karya di meja dan foto sebagai kenang-kenangan.'
+        ]
+      },
+      {
+        id: 'tebak-emosi',
+        category: 'sosial',
+        categoryLabel: 'Sosial & Emosional',
+        title: 'Tebak Ekspresi & Mengenal Emosi',
+        age: '4–6 tahun',
+        duration: '± 15 menit',
+        emoji: '😊',
+        bgSoft: 'bg-[#FFEBEE]',
+        accent: 'text-[#EF5350]',
+        tools: 'Cermin kecil atau kartu gambar ekspresi (senang, sedih, marah, kaget).',
+        steps: [
+          'Peragakan satu ekspresi wajah di depan anak dan minta ia menebaknya.',
+          'Ajak anak menirukan ekspresi tersebut di depan cermin.',
+          'Diskusikan hal apa yang membuat anak merasa senang atau sedih.',
+          'Ajarkan cara menenangkan diri (tarik napas dalam) saat sedang kesal.'
+        ]
+      },
+      {
+        id: 'merapikan-mainan',
+        category: 'harian',
+        categoryLabel: 'Kegiatan Sehari-hari',
+        title: 'Lomba Merapikan Mainan',
+        age: '4–6 tahun',
+        duration: '± 10 menit',
+        emoji: '🧸',
+        bgSoft: 'bg-teal-50',
+        accent: 'text-teal-700',
+        tools: 'Kotak atau keranjang mainan.',
+        steps: [
+          'Ajak anak bermain "Misi Penyelamatan Mainan" menuju kotaknya.',
+          'Hitung mundur atau nyanyikan lagu ceria saat memasukkan mainan.',
+          'Biarkan anak menata boneka atau mobil-mobilan sesuai tempatnya.',
+          'Ucapkan terima kasih karena anak sudah menjadi anak yang bertanggung jawab.'
+        ]
+      }
+    ];
+
+    // Modul Edukasi Dummy Data
+    const modulData = [
+      {
+        id: 'm1',
+        title: 'Mengenal Pola Asuh Digital Responsif',
+        tag: 'Dasar Parenting',
+        readTime: '4 mnt baca',
+        color: 'bg-[#E3F2FD] text-[#1E88E5]',
+        summary: 'Bagaimana orang tua hadir secara hangat, menetapkan batas jelas, dan tetap komunikatif terhadap penggunaan gadget anak TK.',
+        content: [
+          'Pengasuhan digital responsif bukan berarti melarang total teknologi, melainkan mendampingi anak secara aktif agar gadget menjadi sarana belajar yang aman.',
+          'Anak usia 4–6 tahun membutuhkan aturan visual yang konsisten, seperti batas maksimal 60 menit sehari yang dibagi dalam sesi pendek.',
+          'Kunci keberhasilannya adalah keteladanan orang tua: letakkan HP saat sedang makan bersama atau saat anak bercerita.'
+        ]
+      },
+      {
+        id: 'm2',
+        title: 'Cara Mengatasi Tantrum Saat Gadget Diambil',
+        tag: 'Tips Praktis',
+        readTime: '5 mnt baca',
+        color: 'bg-[#FFF8E1] text-amber-700',
+        summary: 'Langkah tenang menggunakan teknik transisi 5 menit dan pengalihan ke aktivitas seru tanpa gadget.',
+        content: [
+          'Hindari langsung merebut HP secara tiba-tiba. Berikan peringatan lembut 5 menit sebelum waktu habis.',
+          'Validasi perasaan anak terlebih dahulu: "Bunda tahu Arka masih ingin nonton, tapi waktunya sudah habis ya."',
+          'Segera tawarkan dua pilihan aktivitas pengganti yang menyenangkan, seperti Menggambar Pelangi atau Bermain Plastisin.'
+        ]
+      },
+      {
+        id: 'm3',
+        title: 'Memilih Tontonan Aman untuk Anak Usia Dini',
+        tag: 'Keamanan Digital',
+        readTime: '3 mnt baca',
+        color: 'bg-[#E8F5E9] text-[#43A047]',
+        summary: 'Kriteria video edukatif yang mendukung perkembangan bahasa dan tidak membuat anak overstimulasi.',
+        content: [
+          'Pilih video dengan tempo gambar yang tidak terlalu cepat agar fokus perhatian anak tetap terjaga.',
+          'Utamakan konten interaktif yang mengajak anak bernyanyi, menjawab pertanyaan, atau mengenal kosakata baru.',
+          'Selalu aktifkan fitur Parental Control atau dampingi langsung saat anak menonton.'
+        ]
+      }
+    ];
+
+    // Flashcard Dummy Data
+    const flashcardData = {
+      Warna: [
+        { front: 'Merah', emoji: '🔴', color: 'bg-red-50 border-red-200 text-red-600', back: 'Warna buah stroberi, apel, dan garis paling atas pelangi!' },
+        { front: 'Kuning', emoji: '🟡', color: 'bg-amber-50 border-amber-200 text-amber-600', back: 'Warna matahari pagi, pisang matang, dan bunga matahari!' },
+        { front: 'Biru', emoji: '🔵', color: 'bg-blue-50 border-blue-200 text-blue-600', back: 'Warna langit cerah dan air laut yang luas!' },
+        { front: 'Hijau', emoji: '🟢', color: 'bg-emerald-50 border-emerald-200 text-emerald-600', back: 'Warna daun segar, rumput taman, dan sayur bayam!' }
+      ],
+      Hewan: [
+        { front: 'Kucing', emoji: '🐱', color: 'bg-orange-50 border-orange-200 text-orange-600', back: 'Suaranya "Meong!" Suka bermain bola benang dan sangat lucu.' },
+        { front: 'Gajah', emoji: '🐘', color: 'bg-slate-100 border-slate-300 text-slate-700', back: 'Hewan darat besar yang memiliki belalai panjang dan telinga lebar.' },
+        { front: 'Kelinci', emoji: '🐰', color: 'bg-pink-50 border-pink-200 text-pink-600', back: 'Suka melompat-lompat dan makan wortel yang renyah!' }
+      ],
+      Buah: [
+        { front: 'Apel', emoji: '🍎', color: 'bg-red-50 border-red-200 text-red-600', back: 'Rasanya manis dan renyah, kaya vitamin agar tubuh kuat!' },
+        { front: 'Pisang', emoji: '🍌', color: 'bg-yellow-50 border-yellow-200 text-yellow-700', back: 'Kulitnya kuning, buahnya lembut, memberi energi untuk bermain!' },
+        { front: 'Semangka', emoji: '🍉', color: 'bg-emerald-50 border-emerald-200 text-emerald-600', back: 'Kulitnya hijau, isinya merah segar dan banyak mengandung air!' }
+      ]
+    };
+
+    // Video Edukasi Dummy Data
+    const videoData = [
+      {
+        id: 'v1',
+        title: 'Tips 5 Menit Membuat Kesepakatan Gadget',
+        duration: '03:45',
+        channel: 'Tim PKM Univ. Kader Bangsa',
+        thumbBg: 'from-[#1E88E5] to-[#64B5F6]',
+        points: ['Libatkan anak saat menentukan jam main gadget.', 'Tempel jadwal bergambar di dinding kamar.', 'Konsisten memberi pujian saat anak patuh.']
+      },
+      {
+        id: 'v2',
+        title: 'Ide Permainan Sensorik Murah di Rumah',
+        duration: '04:20',
+        channel: 'Guru TK Bina Bangsa 2',
+        thumbBg: 'from-[#43A047] to-[#81C784]',
+        points: ['Gunakan bahan dapur aman seperti tepung & pewarna makanan.', 'Melatih kekuatan jari untuk persiapan menulis.', 'Anak betah bermain 30 menit tanpa mencari HP.']
+      },
+      {
+        id: 'v3',
+        title: 'Komunikasi Hangat: Mendampingi Bukan Memarahi',
+        duration: '05:10',
+        channel: 'Psikologi Anak Usia Dini',
+        thumbBg: 'from-[#AB47BC] to-[#CE93D8]',
+        points: ['Turunkan posisi tubuh sejajar mata anak saat berbicara.', 'Gunakan kalimat positif ("Ayo kita simpan HP-nya").', 'Bangun rutinitas pelukan sebelum tidur.']
+      }
+    ];
+
+    // ==========================================
+    // 2. CORE NAVIGATION & VIEWPORT LOGIC
+    // ==========================================
+    function setViewportMode(mode) {
+      const shell = document.getElementById('app-shell');
+      const controls = document.getElementById('desktop-controls');
+      const statusBar = document.getElementById('phone-status-bar');
+      const btnPhone = document.getElementById('btn-mode-phone');
+      const btnFull = document.getElementById('btn-mode-full');
+
+      if (mode === 'full') {
+        shell.classList.remove('sm:max-w-[420px]', 'sm:rounded-[36px]', 'sm:border-[8px]', 'sm:h-[820px]');
+        shell.classList.add('sm:max-w-3xl', 'sm:rounded-2xl', 'sm:border', 'sm:border-slate-200', 'sm:h-[88vh]');
+        controls.classList.remove('max-w-[420px]');
+        controls.classList.add('max-w-3xl');
+        statusBar.classList.add('sm:hidden');
+        btnFull.className = 'px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 bg-[#1E88E5] text-white transition';
+        btnPhone.className = 'px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 text-slate-600 hover:bg-slate-100 transition';
+      } else {
+        shell.classList.add('sm:max-w-[420px]', 'sm:rounded-[36px]', 'sm:border-[8px]', 'sm:h-[820px]');
+        shell.classList.remove('sm:max-w-3xl', 'sm:rounded-2xl', 'sm:border', 'sm:border-slate-200', 'sm:h-[88vh]');
+        controls.classList.add('max-w-[420px]');
+        controls.classList.remove('max-w-3xl');
+        statusBar.classList.remove('sm:hidden');
+        btnPhone.className = 'px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 bg-[#1E88E5] text-white transition';
+        btnFull.className = 'px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 text-slate-600 hover:bg-slate-100 transition';
+      }
+    }
+
+    function switchTab(tab) {
+      appState.activeTab = tab;
+      appState.activeSubView = null;
+      render();
+      document.getElementById('main-content').scrollTop = 0;
+    }
+
+    function openSubView(viewName, param = null) {
+      appState.activeSubView = viewName;
+      if (viewName === 'detail-aktivitas') {
+        appState.selectedActivityId = param;
+      }
+      render();
+      document.getElementById('main-content').scrollTop = 0;
+    }
+
+    function goBack() {
+      appState.activeSubView = null;
+      render();
+      document.getElementById('main-content').scrollTop = 0;
+    }
+
+    function showToast(message) {
+      const box = document.getElementById('toast-box');
+      document.getElementById('toast-text').textContent = message;
+      box.classList.remove('hidden');
+      clearTimeout(window.toastTimer);
+      window.toastTimer = setTimeout(() => {
+        box.classList.add('hidden');
+      }, 2800);
+    }
+
+    function openModal(htmlContent) {
+      const overlay = document.getElementById('modal-overlay');
+      const content = document.getElementById('modal-content');
+      content.innerHTML = htmlContent;
+      overlay.classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeModal() {
+      document.getElementById('modal-overlay').classList.add('hidden');
+    }
+
+    document.getElementById('modal-overlay').addEventListener('click', (e) => {
+      if (e.target.id === 'modal-overlay') closeModal();
+    });
+
+    // ==========================================
+    // 3. RENDER FUNCTIONS
+    // ==========================================
+    function updateBottomNav() {
+      const tabs = ['beranda', 'aktivitas', 'jurnal', 'profil'];
+      tabs.forEach(t => {
+        const btn = document.getElementById(`nav-${t}`);
+        if (appState.activeTab === t && !appState.activeSubView) {
+          btn.classList.remove('text-slate-400');
+          btn.classList.add('text-[#1E88E5]', 'bg-[#E3F2FD]/60');
+        } else {
+          btn.classList.add('text-slate-400');
+          btn.classList.remove('text-[#1E88E5]', 'bg-[#E3F2FD]/60');
+        }
+      });
+    }
+
+    function render() {
+      updateBottomNav();
+      const main = document.getElementById('main-content');
+
+      if (appState.activeSubView) {
+        switch (appState.activeSubView) {
+          case 'modul': main.innerHTML = renderModulView(); break;
+          case 'flashcard': main.innerHTML = renderFlashcardView(); break;
+          case 'video': main.innerHTML = renderVideoView(); break;
+          case 'konsultasi': main.innerHTML = renderKonsultasiView(); break;
+          case 'aturan': main.innerHTML = renderAturanView(); break;
+          case 'detail-aktivitas': main.innerHTML = renderDetailAktivitasView(); break;
+        }
+      } else {
+        switch (appState.activeTab) {
+          case 'beranda': main.innerHTML = renderBeranda(); break;
+          case 'aktivitas': main.innerHTML = renderAktivitas(); break;
+          case 'jurnal': main.innerHTML = renderJurnal(); break;
+          case 'profil': main.innerHTML = renderProfil(); break;
+        }
+      }
+
+      lucide.createIcons();
+    }
+
+    // ---------- TAB 1: BERANDA ----------
+    function renderBeranda() {
+      const p = appState.parental;
+      const pct = Math.min(100, Math.round((p.usedMinutes / p.dailyLimit) * 100));
+      const activeStep = innovationSteps[appState.activeInnovationStep];
+
+      return `
+        <div class="animate-fade-in">
+          <!-- Top Header -->
+          <div class="bg-white px-5 pt-4 pb-5 rounded-b-3xl shadow-xs border-b border-slate-100">
+            <div class="flex items-center justify-between mb-3">
+              <div class="flex items-center gap-3">
+                <!-- Cute Mother & Child SVG Avatar -->
+                <div class="w-11 h-11 rounded-2xl bg-[#E3F2FD] flex items-center justify-center border-2 border-white shadow-sm shrink-0">
+                  <svg viewBox="0 0 48 48" class="w-9 h-9">
+                    <circle cx="20" cy="18" r="8" fill="#FFCCBC"/>
+                    <path d="M12 18 C12 9, 28 9, 28 18" fill="#5D4037"/>
+                    <path d="M10 38 C10 29, 30 29, 30 38" fill="#1E88E5"/>
+                    <circle cx="33" cy="24" r="6" fill="#FFCCBC"/>
+                    <path d="M27 24 C27 17, 39 17, 39 24" fill="#3E2723"/>
+                    <path d="M26 38 C26 32, 40 32, 40 38" fill="#FFD54F"/>
+                  </svg>
+                </div>
+                <div>
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#E3F2FD] text-[#1E88E5]">Dummy App v1.0</span>
+                  </div>
+                  <h1 class="text-sm font-black text-slate-800 leading-tight mt-0.5">Pengasuhan Digital Responsif</h1>
+                </div>
+              </div>
+              <button onclick="openSubView('aturan')" class="w-9 h-9 rounded-xl bg-slate-50 hover:bg-[#E3F2FD] text-slate-600 hover:text-[#1E88E5] flex items-center justify-center transition" title="Kontrol Perangkat">
+                <i data-lucide="shield-check" class="w-5 h-5"></i>
+              </button>
+            </div>
+
+            <div class="mt-2">
+              <h2 class="text-xl font-black text-slate-900">Selamat Datang, Ayah & Bunda! 👋</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Mari dampingi Ananda Arka bermain & belajar dengan sehat.</p>
+            </div>
+
+            <!-- Quick Parental Control Summary Card -->
+            <div onclick="openSubView('aturan')" class="mt-4 p-3.5 rounded-2xl bg-gradient-to-r from-[#1E88E5] to-[#42A5F5] text-white shadow-md cursor-pointer active:scale-[0.99] transition">
+              <div class="flex items-center justify-between mb-2">
+                <div class="flex items-center gap-2">
+                  <i data-lucide="tablet-smartphone" class="w-4 h-4 text-[#FFF59D]"></i>
+                  <span class="text-xs font-bold">Perangkat Anak (${p.childName})</span>
+                </div>
+                <span class="text-[10px] font-bold bg-white/20 px-2 py-0.5 rounded-full backdrop-blur-xs">Tahap Pengembangan</span>
+              </div>
+              <div class="flex items-end justify-between text-xs mb-1.5">
+                <span class="font-semibold text-blue-50">Terpakai <strong class="text-white text-sm">${p.usedMinutes} / ${p.dailyLimit} mnt</strong></span>
+                <span class="font-bold text-[#FFF59D]">${p.isLocked ? '🔒 Terkunci' : pct + '%'}</span>
+              </div>
+              <div class="w-full h-2 bg-black/20 rounded-full overflow-hidden">
+                <div class="h-full bg-[#FFD54F] rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="px-5 pt-5 space-y-5">
+            <!-- 6 Main Menu Grid (2 cols x 3 rows) -->
+            <div>
+              <h3 class="text-sm font-extrabold text-slate-800 mb-3">Menu Utama</h3>
+              <div class="grid grid-cols-2 gap-3">
+                <button onclick="openSubView('modul')" class="bg-white p-3.5 rounded-2xl shadow-xs border border-slate-100 flex flex-col items-center text-center gap-2 hover:border-[#1E88E5]/40 active:scale-95 transition">
+                  <div class="w-12 h-12 rounded-2xl bg-[#E3F2FD] text-[#1E88E5] flex items-center justify-center">
+                    <i data-lucide="book-open-text" class="w-6 h-6"></i>
+                  </div>
+                  <span class="text-xs font-extrabold text-slate-800 leading-snug">Modul Edukasi</span>
+                </button>
+
+                <button onclick="openSubView('flashcard')" class="bg-white p-3.5 rounded-2xl shadow-xs border border-slate-100 flex flex-col items-center text-center gap-2 hover:border-amber-400/50 active:scale-95 transition">
+                  <div class="w-12 h-12 rounded-2xl bg-[#FFF8E1] text-amber-600 flex items-center justify-center">
+                    <i data-lucide="layers" class="w-6 h-6"></i>
+                  </div>
+                  <span class="text-xs font-extrabold text-slate-800 leading-snug">Flashcard Anak</span>
+                </button>
+
+                <button onclick="openSubView('video')" class="bg-white p-3.5 rounded-2xl shadow-xs border border-slate-100 flex flex-col items-center text-center gap-2 hover:border-[#EF5350]/40 active:scale-95 transition">
+                  <div class="w-12 h-12 rounded-2xl bg-[#FFEBEE] text-[#EF5350] flex items-center justify-center">
+                    <i data-lucide="play-circle" class="w-6 h-6"></i>
+                  </div>
+                  <span class="text-xs font-extrabold text-slate-800 leading-snug">Video Edukasi</span>
+                </button>
+
+                <button onclick="switchTab('jurnal')" class="bg-white p-3.5 rounded-2xl shadow-xs border border-slate-100 flex flex-col items-center text-center gap-2 hover:border-[#43A047]/40 active:scale-95 transition">
+                  <div class="w-12 h-12 rounded-2xl bg-[#E8F5E9] text-[#43A047] flex items-center justify-center">
+                    <i data-lucide="clipboard-list" class="w-6 h-6"></i>
+                  </div>
+                  <span class="text-xs font-extrabold text-slate-800 leading-snug">Jurnal Monitoring</span>
+                </button>
+
+                <button onclick="openSubView('konsultasi')" class="bg-white p-3.5 rounded-2xl shadow-xs border border-slate-100 flex flex-col items-center text-center gap-2 hover:border-teal-400/40 active:scale-95 transition">
+                  <div class="w-12 h-12 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center">
+                    <i data-lucide="messages-square" class="w-6 h-6"></i>
+                  </div>
+                  <span class="text-xs font-extrabold text-slate-800 leading-snug">Konsultasi Orang Tua & Guru</span>
+                </button>
+
+                <button onclick="openSubView('aturan')" class="bg-white p-3.5 rounded-2xl shadow-xs border border-slate-100 flex flex-col items-center text-center gap-2 hover:border-[#AB47BC]/40 active:scale-95 transition">
+                  <div class="w-12 h-12 rounded-2xl bg-[#F3E5F5] text-[#AB47BC] flex items-center justify-center">
+                    <i data-lucide="sliders-horizontal" class="w-6 h-6"></i>
+                  </div>
+                  <span class="text-xs font-extrabold text-slate-800 leading-snug">Aturan Gadget Keluarga</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Featured Banner: Aktivitas Seru Tanpa Gadget -->
+            <button onclick="switchTab('aktivitas')" class="w-full bg-gradient-to-r from-[#FFD54F] to-[#FFE082] p-4 rounded-2xl shadow-sm border border-amber-300/60 flex items-center justify-between text-left active:scale-[0.98] transition">
+              <div class="flex items-center gap-3.5">
+                <div class="w-12 h-12 rounded-2xl bg-white/90 text-amber-600 flex items-center justify-center shadow-xs shrink-0">
+                  <i data-lucide="puzzle" class="w-7 h-7"></i>
+                </div>
+                <div>
+                  <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-800 bg-white/60 px-2 py-0.5 rounded-full">Fitur Unggulan</span>
+                  <h4 class="text-base font-black text-slate-900 leading-tight mt-0.5">Aktivitas Seru Tanpa Gadget</h4>
+                  <p class="text-[11px] font-semibold text-amber-900/80">Ide main sehat sesuai usia TK</p>
+                </div>
+              </div>
+              <div class="w-8 h-8 rounded-full bg-white/80 flex items-center justify-center text-amber-800 shrink-0">
+                <i data-lucide="chevron-right" class="w-5 h-5"></i>
+              </div>
+            </button>
+
+            <!-- Model Inovasi Pengasuhan Digital Responsif -->
+            <div class="bg-white p-4 rounded-2xl shadow-xs border border-slate-100">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="text-xs font-black uppercase tracking-wide text-slate-800">Model Inovasi Pengasuhan</h3>
+                <span class="text-[10px] font-bold text-[#1E88E5]">Klik langkah</span>
+              </div>
+              <div class="grid grid-cols-5 gap-1.5 mb-3">
+                ${innovationSteps.map((step, idx) => `
+                  <button onclick="selectInnovationStep(${idx})" class="flex flex-col items-center p-2 rounded-xl border transition ${idx === appState.activeInnovationStep ? step.color + ' shadow-xs scale-105' : 'bg-slate-50 border-slate-100 text-slate-500'}">
+                    <i data-lucide="${step.icon}" class="w-4 h-4 mb-1"></i>
+                    <span class="text-[9px] font-extrabold tracking-tight">${step.key}</span>
+                  </button>
+                `).join('')}
+              </div>
+              <div class="p-3 rounded-xl ${activeStep.color} text-xs font-semibold leading-relaxed">
+                <strong class="font-extrabold">${activeStep.key}:</strong> ${activeStep.desc}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function selectInnovationStep(idx) {
+      appState.activeInnovationStep = idx;
+      render();
+    }
+
+    // ---------- TAB 2: AKTIVITAS ----------
+    function renderAktivitas() {
+      const filtered = appState.selectedCategory === 'semua'
+        ? activitiesData
+        : activitiesData.filter(a => a.category === appState.selectedCategory);
+
+      return `
+        <div class="animate-fade-in">
+          <div class="bg-white px-5 pt-5 pb-4 rounded-b-3xl shadow-xs border-b border-slate-100 sticky top-0 z-20">
+            <h1 class="text-lg font-black text-slate-900">Aktivitas Seru Tanpa Gadget</h1>
+            <p class="text-xs text-slate-500 mt-0.5">Kumpulan ide edukatif untuk mengalihkan anak dari layar.</p>
+
+            <!-- 6 Category Filter Pills -->
+            <div class="flex gap-2 overflow-x-auto no-scrollbar mt-3.5 pb-1">
+              ${activityCategories.map(cat => {
+                const isActive = appState.selectedCategory === cat.id;
+                return `
+                  <button onclick="filterActivityCategory('${cat.id}')" class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition ${isActive ? 'bg-[#1E88E5] text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
+                    ${cat.label}
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <div class="px-5 pt-4 space-y-3">
+            ${filtered.map(act => {
+              const isDone = appState.completedActivities.includes(act.id);
+              return `
+                <div onclick="openSubView('detail-aktivitas', '${act.id}')" class="bg-white p-3.5 rounded-2xl shadow-xs border border-slate-100 flex items-center gap-3.5 cursor-pointer hover:border-[#1E88E5]/40 active:scale-[0.98] transition">
+                  <div class="w-14 h-14 rounded-2xl ${act.bgSoft} flex items-center justify-center text-3xl shrink-0">
+                    ${act.emoji}
+                  </div>
+                  <div class="flex-1 min-w-0">
+                    <div class="flex items-center gap-1.5 mb-0.5">
+                      <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${act.bgSoft} ${act.accent}">${act.categoryLabel}</span>
+                      ${isDone ? '<span class="text-[10px] font-bold text-emerald-600 flex items-center gap-0.5"><i data-lucide="check-circle-2" class="w-3 h-3"></i> Selesai</span>' : ''}
+                    </div>
+                    <h3 class="text-sm font-extrabold text-slate-800 truncate">${act.title}</h3>
+                    <div class="flex items-center gap-3 mt-1 text-[11px] font-semibold text-slate-500">
+                      <span class="flex items-center gap-1"><i data-lucide="baby" class="w-3 h-3"></i> ${act.age}</span>
+                      <span class="flex items-center gap-1"><i data-lucide="clock" class="w-3 h-3"></i> ${act.duration}</span>
+                    </div>
+                  </div>
+                  <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 shrink-0"></i>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function filterActivityCategory(catId) {
+      appState.selectedCategory = catId;
+      render();
+    }
+
+    // ---------- DETAIL AKTIVITAS ----------
+    function renderDetailAktivitasView() {
+      const act = activitiesData.find(a => a.id === appState.selectedActivityId) || activitiesData[0];
+      const savedNote = appState.activityNotes[act.id] || '';
+      const isDone = appState.completedActivities.includes(act.id);
+
+      return `
+        <div class="animate-fade-in">
+          <!-- Sub-header -->
+          <div class="bg-[#1E88E5] text-white px-4 py-3.5 flex items-center gap-3 sticky top-0 z-20">
+            <button onclick="goBack()" class="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 flex items-center justify-center transition">
+              <i data-lucide="arrow-left" class="w-5 h-5"></i>
+            </button>
+            <h1 class="text-base font-extrabold">Detail Aktivitas</h1>
+          </div>
+
+          <div class="px-5 pt-4 space-y-4">
+            <!-- Illustration Banner -->
+            <div class="w-full h-40 rounded-3xl ${act.bgSoft} border border-white shadow-inner flex flex-col items-center justify-center relative overflow-hidden">
+              <span class="text-6xl drop-shadow-sm">${act.emoji}</span>
+              <span class="mt-2 px-3 py-0.5 rounded-full bg-white/90 text-[11px] font-extrabold ${act.accent}">${act.categoryLabel}</span>
+            </div>
+
+            <div class="text-center">
+              <h2 class="text-xl font-black text-slate-900">${act.title}</h2>
+              <div class="flex items-center justify-center gap-3 mt-2">
+                <span class="px-3 py-1 rounded-xl bg-[#E3F2FD] text-[#1E88E5] text-xs font-bold flex items-center gap-1.5">
+                  <i data-lucide="users" class="w-3.5 h-3.5"></i> Usia: ${act.age}
+                </span>
+                <span class="px-3 py-1 rounded-xl bg-[#FFF8E1] text-amber-700 text-xs font-bold flex items-center gap-1.5">
+                  <i data-lucide="clock" class="w-3.5 h-3.5"></i> Durasi: ${act.duration}
+                </span>
+              </div>
+            </div>
+
+            <!-- Alat & Bahan -->
+            <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-xs">
+              <div class="flex items-center gap-2 mb-1.5">
+                <div class="w-7 h-7 rounded-lg bg-[#FFEBEE] text-[#EF5350] flex items-center justify-center">
+                  <i data-lucide="scissors" class="w-4 h-4"></i>
+                </div>
+                <h3 class="text-sm font-extrabold text-slate-800">Alat dan Bahan</h3>
+              </div>
+              <p class="text-xs text-slate-600 leading-relaxed pl-9">${act.tools}</p>
+            </div>
+
+            <!-- Langkah Kegiatan -->
+            <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-xs">
+              <div class="flex items-center gap-2 mb-2.5">
+                <div class="w-7 h-7 rounded-lg bg-[#E3F2FD] text-[#1E88E5] flex items-center justify-center">
+                  <i data-lucide="list-ordered" class="w-4 h-4"></i>
+                </div>
+                <h3 class="text-sm font-extrabold text-slate-800">Langkah Kegiatan</h3>
+              </div>
+              <ol class="space-y-2.5 pl-1">
+                ${act.steps.map((s, i) => `
+                  <li class="flex items-start gap-2.5 text-xs text-slate-700 leading-relaxed">
+                    <span class="w-5 h-5 rounded-full bg-[#1E88E5] text-white font-extrabold text-[10px] flex items-center justify-center shrink-0 mt-0.5">${i + 1}</span>
+                    <span>${s}</span>
+                  </li>
+                `).join('')}
+              </ol>
+            </div>
+
+            <!-- Catatan Orang Tua -->
+            <div class="bg-[#FFF8E1] p-4 rounded-2xl border border-amber-200/70">
+              <div class="flex items-center gap-2 mb-2">
+                <i data-lucide="pen-line" class="w-4 h-4 text-amber-700"></i>
+                <h3 class="text-sm font-extrabold text-amber-900">Catatan Orang Tua</h3>
+              </div>
+              <textarea id="activity-note-input" rows="3" placeholder="Tulis respons atau kemajuan anak saat bermain..." class="w-full bg-white border border-amber-200 rounded-xl p-3 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-400">${savedNote}</textarea>
+              <div class="flex gap-2 mt-3">
+                <button onclick="saveActivityNote('${act.id}')" class="flex-1 bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold py-2.5 rounded-xl text-xs transition">
+                  Simpan Catatan
+                </button>
+                <button onclick="markActivityComplete('${act.id}')" class="flex-1 ${isDone ? 'bg-emerald-600' : 'bg-[#43A047] hover:bg-emerald-700'} text-white font-extrabold py-2.5 rounded-xl text-xs shadow-sm flex items-center justify-center gap-1.5 transition">
+                  <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                  ${isDone ? 'Sudah Selesai!' : 'Tandai Selesai'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function saveActivityNote(id) {
+      const val = document.getElementById('activity-note-input').value.trim();
+      appState.activityNotes[id] = val;
+      showToast('Catatan orang tua berhasil disimpan!');
+    }
+
+    function markActivityComplete(id) {
+      if (!appState.completedActivities.includes(id)) {
+        appState.completedActivities.push(id);
+      }
+      showToast('Hebat! Aktivitas selesai & tercatat di Jurnal 🎉');
+      render();
+    }
+
+    // ---------- TAB 3: JURNAL ----------
+    function renderJurnal() {
+      const totalDone = appState.dailyChecklist.filter(c => c.done).length;
+      const pctDone = Math.round((totalDone / appState.dailyChecklist.length) * 100);
+
+      return `
+        <div class="animate-fade-in">
+          <div class="bg-white px-5 pt-5 pb-4 rounded-b-3xl shadow-xs border-b border-slate-100">
+            <h1 class="text-lg font-black text-slate-900">Jurnal & Checklist Harian</h1>
+            <p class="text-xs text-slate-500 mt-0.5">Pantau durasi gadget dan kebiasaan positif anak.</p>
+
+            <!-- Sub-Tab Switcher -->
+            <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-2xl mt-3.5">
+              <button onclick="switchJurnalSubTab('monitoring')" class="py-2 rounded-xl text-xs font-extrabold transition ${appState.jurnalSubTab === 'monitoring' ? 'bg-white text-[#1E88E5] shadow-xs' : 'text-slate-500'}">
+                Monitoring Gadget
+              </button>
+              <button onclick="switchJurnalSubTab('checklist')" class="py-2 rounded-xl text-xs font-extrabold transition ${appState.jurnalSubTab === 'checklist' ? 'bg-white text-[#43A047] shadow-xs' : 'text-slate-500'}">
+                Checklist Aktivitas
+              </button>
+            </div>
+          </div>
+
+          <div class="px-5 pt-4 space-y-4">
+            ${appState.jurnalSubTab === 'monitoring' ? `
+              <!-- Weekly Chart Summary -->
+              <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-xs">
+                <div class="flex items-center justify-between mb-3">
+                  <h3 class="text-xs font-extrabold text-slate-800">Durasi Gadget Minggu Ini (Menit)</h3>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#E8F5E9] text-[#43A047]">Aman (< 60m)</span>
+                </div>
+                <div class="flex items-end justify-between h-24 gap-2 pt-2 px-1">
+                  ${[
+                    { d: 'Sen', v: 40 }, { d: 'Sel', v: 55 }, { d: 'Rab', v: 30 },
+                    { d: 'Kam', v: 45 }, { d: 'Jum', v: 35, active: true }, { d: 'Sab', v: 50 }, { d: 'Min', v: 25 }
+                  ].map(bar => `
+                    <div class="flex-1 flex flex-col items-center gap-1">
+                      <span class="text-[9px] font-bold text-slate-500">${bar.v}</span>
+                      <div class="w-full rounded-t-lg ${bar.active ? 'bg-[#1E88E5]' : 'bg-[#E3F2FD]'}" style="height: ${Math.round((bar.v / 60) * 60)}px"></div>
+                      <span class="text-[10px] font-bold ${bar.active ? 'text-[#1E88E5]' : 'text-slate-400'}">${bar.d}</span>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+
+              <!-- Add New Log Form -->
+              <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-xs">
+                <h3 class="text-xs font-extrabold text-slate-800 mb-3 flex items-center gap-1.5">
+                  <i data-lucide="plus-circle" class="w-4 h-4 text-[#1E88E5]"></i> Catat Penggunaan Hari Ini
+                </h3>
+                <div class="space-y-2.5">
+                  <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label class="text-[11px] font-bold text-slate-600 block mb-1">Durasi (Menit)</label>
+                      <input id="log-duration" type="number" value="20" min="5" max="180" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#1E88E5]" />
+                    </div>
+                    <div>
+                      <label class="text-[11px] font-bold text-slate-600 block mb-1">Jenis Konten</label>
+                      <select id="log-content" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#1E88E5]">
+                        <option>YouTube Kids</option>
+                        <option>Game Edukasi</option>
+                        <option>Video Dongeng</option>
+                        <option>Lainnya</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div>
+                    <label class="text-[11px] font-bold text-slate-600 block mb-1">Catatan Kebiasaan Anak</label>
+                    <input id="log-note" type="text" placeholder="Misal: Mau berhenti tepat waktu..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#1E88E5]" />
+                  </div>
+                  <button onclick="addGadgetLog()" class="w-full bg-[#1E88E5] hover:bg-blue-700 text-white font-extrabold py-2.5 rounded-xl text-xs shadow-sm transition">
+                    Simpan ke Jurnal
+                  </button>
+                </div>
+              </div>
+
+              <!-- Log History -->
+              <div class="space-y-2.5">
+                <h3 class="text-xs font-extrabold text-slate-700">Riwayat Catatan</h3>
+                ${appState.gadgetLogs.map(log => `
+                  <div class="bg-white p-3.5 rounded-2xl border border-slate-100 shadow-xs">
+                    <div class="flex items-center justify-between mb-1">
+                      <span class="text-[10px] font-bold text-slate-400">${log.date}</span>
+                      <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-[#E3F2FD] text-[#1E88E5]">${log.duration} Menit</span>
+                    </div>
+                    <h4 class="text-xs font-extrabold text-slate-800">${log.content}</h4>
+                    <p class="text-[11px] text-slate-500 mt-0.5">${log.note}</p>
+                  </div>
+                `).join('')}
+              </div>
+            ` : `
+              <!-- Sub-Tab 2: Checklist Aktivitas -->
+              <div class="bg-gradient-to-r from-[#43A047] to-emerald-500 text-white p-4 rounded-2xl shadow-sm">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-xs font-bold">Pencapaian Hari Ini</span>
+                  <span class="text-lg font-black">${pctDone}%</span>
+                </div>
+                <div class="w-full h-2.5 bg-black/20 rounded-full overflow-hidden">
+                  <div class="h-full bg-[#FFD54F] rounded-full transition-all duration-300" style="width: ${pctDone}%"></div>
+                </div>
+                <p class="text-[11px] text-emerald-50 mt-2 font-semibold">${totalDone} dari ${appState.dailyChecklist.length} kebiasaan positif tercapai!</p>
+              </div>
+
+              <div class="space-y-2.5">
+                ${appState.dailyChecklist.map(item => `
+                  <label onclick="toggleChecklist('${item.id}')" class="bg-white p-3.5 rounded-2xl border ${item.done ? 'border-emerald-200 bg-emerald-50/40' : 'border-slate-100'} shadow-xs flex items-center gap-3 cursor-pointer transition">
+                    <div class="w-6 h-6 rounded-lg flex items-center justify-center shrink-0 ${item.done ? 'bg-[#43A047] text-white' : 'bg-slate-100 border border-slate-300'}">
+                      ${item.done ? '<i data-lucide="check" class="w-4 h-4"></i>' : ''}
+                    </div>
+                    <span class="text-xs font-bold ${item.done ? 'text-slate-800 line-through decoration-emerald-500/60' : 'text-slate-700'}">${item.label}</span>
+                  </label>
+                `).join('')}
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    function switchJurnalSubTab(sub) {
+      appState.jurnalSubTab = sub;
+      render();
+    }
+
+    function addGadgetLog() {
+      const duration = parseInt(document.getElementById('log-duration').value) || 15;
+      const content = document.getElementById('log-content').value;
+      const note = document.getElementById('log-note').value.trim() || 'Didampingi orang tua dengan baik.';
+
+      appState.gadgetLogs.unshift({
+        id: Date.now(),
+        date: 'Baru saja',
+        duration,
+        content,
+        note
+      });
+      showToast('Catatan jurnal berhasil ditambahkan!');
+      render();
+    }
+
+    function toggleChecklist(id) {
+      const item = appState.dailyChecklist.find(c => c.id === id);
+      if (item) item.done = !item.done;
+      render();
+    }
+
+    // ---------- TAB 4: PROFIL ----------
+    function renderProfil() {
+      return `
+        <div class="animate-fade-in">
+          <div class="bg-gradient-to-b from-[#1E88E5] to-[#42A5F5] px-5 pt-6 pb-8 rounded-b-3xl text-white">
+            <h1 class="text-lg font-black mb-4">Profil Keluarga</h1>
+            <div class="bg-white/15 backdrop-blur-md p-4 rounded-2xl border border-white/20 flex items-center gap-3.5">
+              <div class="w-14 h-14 rounded-2xl bg-white text-[#1E88E5] flex items-center justify-center font-black text-xl shadow-sm shrink-0">
+                BR
+              </div>
+              <div>
+                <h2 class="text-base font-black">Bunda Rina</h2>
+                <p class="text-xs text-blue-100 font-semibold">Orang Tua • Ananda Arka (5 Tahun)</p>
+                <span class="inline-block mt-1 px-2.5 py-0.5 rounded-full bg-[#FFD54F] text-slate-900 text-[10px] font-extrabold">TK Bina Bangsa 2</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="px-5 pt-5 space-y-4">
+            <!-- Fitur Pendukung: Akses Offline -->
+            <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-xs flex items-center justify-between">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-[#E3F2FD] text-[#1E88E5] flex items-center justify-center shrink-0">
+                  <i data-lucide="cloud-download" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <h3 class="text-xs font-extrabold text-slate-800">Akses Offline (Simulasi)</h3>
+                  <p class="text-[11px] text-slate-500">Unduh materi & aktivitas tanpa internet</p>
+                </div>
+              </div>
+              <button onclick="toggleOfflineMode()" class="w-12 h-6 rounded-full p-1 transition ${appState.offlineMode ? 'bg-[#43A047]' : 'bg-slate-200'}">
+                <div class="w-4 h-4 rounded-full bg-white shadow-xs transition transform ${appState.offlineMode ? 'translate-x-6' : 'translate-x-0'}"></div>
+              </button>
+            </div>
+
+            <!-- Info Program PKM -->
+            <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-xs space-y-2.5">
+              <div class="flex items-center gap-2 text-[#1E88E5]">
+                <i data-lucide="graduation-cap" class="w-5 h-5"></i>
+                <h3 class="text-xs font-black uppercase tracking-wide">Tentang Program</h3>
+              </div>
+              <p class="text-xs text-slate-700 font-bold leading-relaxed">
+                Aplikasi Pengasuhan Digital Responsif
+              </p>
+              <p class="text-[11px] text-slate-500 leading-relaxed">
+                Pendampingan Pola Asuh Responsif Ibu terhadap Penggunaan Gadget pada Anak Usia Dini.<br/>
+                <strong class="text-slate-700">Program PKM Universitas Kader Bangsa</strong><br/>
+                Mitra: TK Bina Bangsa 2, Desa Ganesha Mukti, Kabupaten Banyuasin.
+              </p>
+              <div class="pt-2 border-t border-slate-100 text-center">
+                <span class="inline-block px-3 py-1.5 rounded-xl bg-[#FFF8E1] text-amber-800 text-[11px] font-black tracking-wide">
+                  Sehat • Aman • Edukatif • Responsif
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function toggleOfflineMode() {
+      appState.offlineMode = !appState.offlineMode;
+      showToast(appState.offlineMode ? 'Materi & aktivitas siap diakses secara Offline!' : 'Mode Offline dinonaktifkan.');
+      render();
+    }
+
+    // ---------- SUB-VIEW: MODUL EDUKASI ----------
+    function renderModulView() {
+      return `
+        <div class="animate-fade-in">
+          <div class="bg-[#1E88E5] text-white px-4 py-3.5 flex items-center gap-3 sticky top-0 z-20">
+            <button onclick="goBack()" class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center"><i data-lucide="arrow-left" class="w-5 h-5"></i></button>
+            <h1 class="text-base font-extrabold">Modul Edukasi Orang Tua</h1>
+          </div>
+          <div class="px-5 pt-4 space-y-3">
+            ${modulData.map(m => `
+              <div onclick="openModulModal('${m.id}')" class="bg-white p-4 rounded-2xl border border-slate-100 shadow-xs cursor-pointer hover:border-[#1E88E5]/40 transition">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full ${m.color}">${m.tag}</span>
+                  <span class="text-[10px] font-bold text-slate-400 flex items-center gap-1"><i data-lucide="clock" class="w-3 h-3"></i> ${m.readTime}</span>
+                </div>
+                <h3 class="text-sm font-extrabold text-slate-800">${m.title}</h3>
+                <p class="text-xs text-slate-500 mt-1 leading-relaxed">${m.summary}</p>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function openModulModal(id) {
+      const m = modulData.find(x => x.id === id);
+      openModal(`
+        <div class="p-5">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-[10px] font-extrabold px-2.5 py-1 rounded-full ${m.color}">${m.tag}</span>
+            <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-600"><i data-lucide="x" class="w-4 h-4"></i></button>
+          </div>
+          <h2 class="text-lg font-black text-slate-900 leading-snug mb-3">${m.title}</h2>
+          <div class="space-y-3 text-xs text-slate-700 leading-relaxed">
+            ${m.content.map(p => `<p>${p}</p>`).join('')}
+          </div>
+          <button onclick="closeModal()" class="w-full mt-5 bg-[#1E88E5] text-white font-extrabold py-3 rounded-xl text-xs">Selesai Membaca</button>
+        </div>
+      `);
+    }
+
+    // ---------- SUB-VIEW: FLASHCARD ANAK ----------
+    function renderFlashcardView() {
+      const list = flashcardData[appState.flashcardCategory];
+      const card = list[appState.flashcardIndex];
+
+      return `
+        <div class="animate-fade-in">
+          <div class="bg-amber-500 text-white px-4 py-3.5 flex items-center gap-3 sticky top-0 z-20">
+            <button onclick="goBack()" class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center"><i data-lucide="arrow-left" class="w-5 h-5"></i></button>
+            <h1 class="text-base font-extrabold">Flashcard Anak</h1>
+          </div>
+
+          <div class="px-5 pt-4 space-y-4">
+            <!-- Category Pills -->
+            <div class="flex gap-2 justify-center">
+              ${Object.keys(flashcardData).map(cat => `
+                <button onclick="setFlashcardCat('${cat}')" class="px-4 py-1.5 rounded-full text-xs font-extrabold transition ${appState.flashcardCategory === cat ? 'bg-amber-500 text-white shadow-xs' : 'bg-white text-slate-600 border border-slate-200'}">
+                  ${cat}
+                </button>
+              `).join('')}
+            </div>
+
+            <!-- Interactive 3D Flip Card -->
+            <div onclick="flipFlashcard()" class="perspective-1000 w-full h-64 cursor-pointer select-none">
+              <div class="relative w-full h-full transition-transform duration-500 transform-style-3d ${appState.flashcardFlipped ? 'rotate-y-180' : ''}">
+                <!-- Front -->
+                <div class="absolute inset-0 backface-hidden rounded-3xl border-2 ${card.color} shadow-md flex flex-col items-center justify-center p-6 text-center">
+                  <span class="text-7xl mb-3">${card.emoji}</span>
+                  <h2 class="text-2xl font-black">${card.front}</h2>
+                  <span class="mt-3 text-[11px] font-bold opacity-70 flex items-center gap-1"><i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i> Ketuk kartu untuk balik</span>
+                </div>
+                <!-- Back -->
+                <div class="absolute inset-0 backface-hidden rotate-y-180 rounded-3xl bg-white border-2 border-amber-300 shadow-md flex flex-col items-center justify-center p-6 text-center">
+                  <span class="text-3xl mb-2">${card.emoji}</span>
+                  <h3 class="text-lg font-black text-slate-800 mb-2">${card.front}</h3>
+                  <p class="text-sm font-semibold text-slate-600 leading-relaxed">${card.back}</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Audio Button (Web Speech API) -->
+            <button onclick="speakFlashcard('${card.front}. ${card.back}')" class="w-full bg-[#1E88E5] hover:bg-blue-700 text-white font-extrabold py-3 rounded-2xl shadow-sm flex items-center justify-center gap-2 text-xs transition active:scale-95">
+              <i data-lucide="volume-2" class="w-4 h-4"></i> Dengar Suara (Bahasa Indonesia)
+            </button>
+
+            <!-- Prev / Next Controls -->
+            <div class="flex items-center justify-between pt-1">
+              <button onclick="moveFlashcard(-1)" class="px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 flex items-center gap-1">
+                <i data-lucide="chevron-left" class="w-4 h-4"></i> Sebelumnya
+              </button>
+              <span class="text-xs font-extrabold text-slate-500">${appState.flashcardIndex + 1} / ${list.length}</span>
+              <button onclick="moveFlashcard(1)" class="px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 flex items-center gap-1">
+                Berikutnya <i data-lucide="chevron-right" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function setFlashcardCat(cat) {
+      appState.flashcardCategory = cat;
+      appState.flashcardIndex = 0;
+      appState.flashcardFlipped = false;
+      render();
+    }
+    function flipFlashcard() {
+      appState.flashcardFlipped = !appState.flashcardFlipped;
+      render();
+    }
+    function moveFlashcard(dir) {
+      const list = flashcardData[appState.flashcardCategory];
+      appState.flashcardIndex = (appState.flashcardIndex + dir + list.length) % list.length;
+      appState.flashcardFlipped = false;
+      render();
+    }
+    function speakFlashcard(text) {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'id-ID';
+        utter.rate = 0.92;
+        window.speechSynthesis.speak(utter);
+        showToast('Memutar suara flashcard...');
+      } else {
+        showToast('Browser tidak mendukung fitur suara.');
+      }
+    }
+
+    // ---------- SUB-VIEW: VIDEO EDUKASI ----------
+    function renderVideoView() {
+      return `
+        <div class="animate-fade-in">
+          <div class="bg-[#EF5350] text-white px-4 py-3.5 flex items-center gap-3 sticky top-0 z-20">
+            <button onclick="goBack()" class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center"><i data-lucide="arrow-left" class="w-5 h-5"></i></button>
+            <h1 class="text-base font-extrabold">Video Edukasi</h1>
+          </div>
+          <div class="px-5 pt-4 space-y-3.5">
+            ${videoData.map(v => `
+              <div onclick="openVideoModal('${v.id}')" class="bg-white rounded-2xl border border-slate-100 shadow-xs overflow-hidden cursor-pointer active:scale-[0.98] transition">
+                <div class="h-32 bg-gradient-to-r ${v.thumbBg} relative flex items-center justify-center">
+                  <div class="w-12 h-12 rounded-full bg-white/90 text-slate-900 flex items-center justify-center shadow-md">
+                    <i data-lucide="play" class="w-6 h-6 fill-current ml-0.5"></i>
+                  </div>
+                  <span class="absolute bottom-2 right-2 bg-black/60 text-white text-[10px] font-bold px-2 py-0.5 rounded-md">${v.duration}</span>
+                </div>
+                <div class="p-3.5">
+                  <h3 class="text-sm font-extrabold text-slate-800">${v.title}</h3>
+                  <p class="text-[11px] font-semibold text-slate-500 mt-0.5">${v.channel}</p>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function openVideoModal(id) {
+      const v = videoData.find(x => x.id === id);
+      openModal(`
+        <div class="p-5">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-extrabold text-[#EF5350]">Simulasi Pemutar Video</span>
+            <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
+          </div>
+          <div class="h-44 rounded-2xl bg-gradient-to-br ${v.thumbBg} flex flex-col items-center justify-center text-white p-4 text-center mb-4">
+            <i data-lucide="play-circle" class="w-12 h-12 mb-2 opacity-90"></i>
+            <p class="text-xs font-bold">Pemutar Video (Embed YouTube akan dipasang pada versi produksi)</p>
+          </div>
+          <h3 class="text-base font-black text-slate-900 mb-2">${v.title}</h3>
+          <h4 class="text-xs font-extrabold text-slate-700 mb-1.5">Poin Ringkasan:</h4>
+          <ul class="space-y-1.5 text-xs text-slate-600 list-disc pl-4">
+            ${v.points.map(pt => `<li>${pt}</li>`).join('')}
+          </ul>
+        </div>
+      `);
+    }
+
+    // ---------- SUB-VIEW: KONSULTASI ----------
+    function renderKonsultasiView() {
+      return `
+        <div class="animate-fade-in flex flex-col h-full">
+          <div class="bg-teal-600 text-white px-4 py-3.5 flex items-center justify-between sticky top-0 z-20">
+            <div class="flex items-center gap-3">
+              <button onclick="goBack()" class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center"><i data-lucide="arrow-left" class="w-5 h-5"></i></button>
+              <div>
+                <h1 class="text-sm font-extrabold">Konsultasi Guru TK</h1>
+                <p class="text-[10px] text-teal-100">Ibu Sari • TK Bina Bangsa 2</p>
+              </div>
+            </div>
+            <button onclick="showToast('Mengarahkan ke WhatsApp Ibu Guru (Simulasi)')" class="px-2.5 py-1.5 rounded-xl bg-white text-teal-700 text-[10px] font-extrabold flex items-center gap-1 shadow-xs">
+              <i data-lucide="phone" class="w-3 h-3"></i> WhatsApp
+            </button>
+          </div>
+
+          <div class="px-4 pt-4 space-y-3 pb-4">
+            ${appState.chatMessages.map(msg => `
+              <div class="flex flex-col ${msg.sender === 'ortu' ? 'items-end' : 'items-start'}">
+                <div class="max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed shadow-xs ${msg.sender === 'ortu' ? 'bg-[#1E88E5] text-white rounded-br-sm' : 'bg-white text-slate-700 border border-slate-100 rounded-bl-sm'}">
+                  <p>${msg.text}</p>
+                </div>
+                <span class="text-[10px] text-slate-400 mt-1 px-1">${msg.time}</span>
+              </div>
+            `).join('')}
+
+            <!-- Input Chat -->
+            <div class="pt-2 flex gap-2">
+              <input id="chat-input" type="text" placeholder="Tulis pertanyaan untuk Ibu Guru..." class="flex-1 bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-teal-500" />
+              <button onclick="sendChatMessage()" class="bg-teal-600 hover:bg-teal-700 text-white px-4 rounded-xl flex items-center justify-center transition">
+                <i data-lucide="send" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function sendChatMessage() {
+      const input = document.getElementById('chat-input');
+      const text = input.value.trim();
+      if (!text) return;
+
+      appState.chatMessages.push({
+        sender: 'ortu',
+        name: 'Bunda Rina',
+        time: 'Baru saja',
+        text
+      });
+      render();
+
+      setTimeout(() => {
+        appState.chatMessages.push({
+          sender: 'guru',
+          name: 'Ibu Sari',
+          time: 'Baru saja',
+          text: 'Terima kasih Bunda Rina atas ceritanya! Mari kita pantau bersama di Jurnal Monitoring, dan jangan ragu mencoba aktivitas kreatif tanpa gadget ya.'
+        });
+        render();
+      }, 900);
+    }
+
+    // ---------- SUB-VIEW: ATURAN GADGET & PARENTAL CONTROL (MOCKUP) ----------
+    function renderAturanView() {
+      const p = appState.parental;
+      return `
+        <div class="animate-fade-in">
+          <div class="bg-[#AB47BC] text-white px-4 py-3.5 flex items-center gap-3 sticky top-0 z-20">
+            <button onclick="goBack()" class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center"><i data-lucide="arrow-left" class="w-5 h-5"></i></button>
+            <div>
+              <h1 class="text-sm font-extrabold">Aturan Gadget & Parental Control</h1>
+              <p class="text-[10px] text-purple-100">Kontrol Perangkat Anak Terintegrasi</p>
+            </div>
+          </div>
+
+          <div class="px-5 pt-4 space-y-4">
+            <!-- Banner Tahap Pengembangan -->
+            <div class="bg-[#FFF8E1] border border-amber-300/80 p-3.5 rounded-2xl flex items-start gap-2.5">
+              <i data-lucide="info" class="w-4 h-4 text-amber-700 shrink-0 mt-0.5"></i>
+              <p class="text-[11px] font-semibold text-amber-900 leading-relaxed">
+                <strong>Mockup UI:</strong> Fitur sinkronisasi real-time (Supabase) & <em>Child Agent</em> Android sedang dalam tahap pengembangan.
+              </p>
+            </div>
+
+            <!-- Pairing Perangkat -->
+            <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-xs">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="text-xs font-extrabold text-slate-800">Pairing Perangkat Anak</h3>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#E8F5E9] text-[#43A047] flex items-center gap-1">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Terhubung (Simulasi)
+                </span>
+              </div>
+              <div class="flex items-center gap-3.5 bg-slate-50 p-3 rounded-xl border border-slate-100">
+                <!-- Simple QR SVG -->
+                <div class="w-14 h-14 bg-white p-1.5 rounded-xl border border-slate-200 shrink-0">
+                  <svg viewBox="0 0 36 36" class="w-full h-full fill-slate-800">
+                    <rect x="2" y="2" width="10" height="10" rx="1"/><rect x="4" y="4" width="6" height="6" fill="white"/><rect x="5.5" y="5.5" width="3" height="3"/>
+                    <rect x="24" y="2" width="10" height="10" rx="1"/><rect x="26" y="4" width="6" height="6" fill="white"/><rect x="27.5" y="5.5" width="3" height="3"/>
+                    <rect x="2" y="24" width="10" height="10" rx="1"/><rect x="4" y="26" width="6" height="6" fill="white"/><rect x="5.5" y="27.5" width="3" height="3"/>
+                    <rect x="15" y="4" width="3" height="3"/><rect x="19" y="8" width="3" height="3"/><rect x="15" y="14" width="6" height="6" rx="1"/>
+                    <rect x="25" y="16" width="4" height="4"/><rect x="16" y="24" width="4" height="4"/><rect x="24" y="24" width="8" height="8" rx="1"/>
+                  </svg>
+                </div>
+                <div>
+                  <p class="text-[11px] font-bold text-slate-500">${p.deviceName}</p>
+                  <p class="text-lg font-black tracking-widest text-[#1E88E5]">${p.pairingCode}</p>
+                  <p class="text-[10px] text-slate-400">Kode Pairing 6 Digit</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Pengaturan Batas Waktu Harian -->
+            <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-xs">
+              <div class="flex items-center justify-between mb-2">
+                <h3 class="text-xs font-extrabold text-slate-800">Batas Waktu Harian</h3>
+                <span class="text-sm font-black text-[#1E88E5]">${p.dailyLimit} Menit</span>
+              </div>
+              <input type="range" min="15" max="120" step="5" value="${p.dailyLimit}" oninput="updateDailyLimit(this.value)" class="w-full accent-[#1E88E5] cursor-pointer" />
+              <div class="flex items-center justify-between gap-2 mt-3">
+                <button onclick="adjustDailyLimit(-15)" class="flex-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 transition">- 15 Menit</button>
+                <button onclick="adjustDailyLimit(15)" class="flex-1 py-2 rounded-xl bg-[#E3F2FD] hover:bg-blue-100 text-xs font-bold text-[#1E88E5] transition">+ 15 Menit</button>
+              </div>
+            </div>
+
+            <!-- Pengaturan Aplikasi Anak -->
+            <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-xs">
+              <h3 class="text-xs font-extrabold text-slate-800 mb-3">Pengaturan Aplikasi Anak</h3>
+              <div class="space-y-2.5">
+                ${p.apps.map(app => {
+                  const statusStyle = app.status === 'Diizinkan'
+                    ? 'bg-[#E8F5E9] text-[#43A047]'
+                    : app.status === 'Dibatasi'
+                    ? 'bg-[#FFF8E1] text-amber-700'
+                    : 'bg-[#FFEBEE] text-[#EF5350]';
+                  return `
+                    <div class="flex items-center justify-between py-1.5 border-b border-slate-50 last:border-0">
+                      <div class="flex items-center gap-2.5">
+                        <div class="w-8 h-8 rounded-xl ${app.color} flex items-center justify-center">
+                          <i data-lucide="${app.icon}" class="w-4 h-4"></i>
+                        </div>
+                        <span class="text-xs font-bold text-slate-800">${app.name}</span>
+                      </div>
+                      <button onclick="cycleAppStatus('${app.id}')" class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold ${statusStyle} transition active:scale-95">
+                        ${app.status}
+                      </button>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+              <p class="text-[10px] text-slate-400 mt-2">*Ketuk status aplikasi untuk mengubah (Diizinkan / Dibatasi / Diblokir).</p>
+            </div>
+
+            <!-- Kontrol Jarak Jauh & Uji Simulasi Layar Kunci -->
+            <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-xs space-y-3">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h3 class="text-xs font-extrabold text-slate-800">Kunci HP Anak Sekarang</h3>
+                  <p class="text-[10px] text-slate-500">Status kunci jarak jauh perangkat</p>
+                </div>
+                <button onclick="toggleRemoteLock()" class="w-12 h-6 rounded-full p-1 transition ${p.isLocked ? 'bg-[#EF5350]' : 'bg-slate-200'}">
+                  <div class="w-4 h-4 rounded-full bg-white shadow-xs transition transform ${p.isLocked ? 'translate-x-6' : 'translate-x-0'}"></div>
+                </button>
+              </div>
+
+              <button onclick="showChildLockScreen()" class="w-full bg-gradient-to-r from-[#EF5350] to-rose-500 hover:from-red-600 hover:to-rose-600 text-white font-extrabold py-3 rounded-xl text-xs shadow-md flex items-center justify-center gap-2 transition active:scale-95">
+                <i data-lucide="lock" class="w-4 h-4"></i>
+                Uji Simulasi Layar Kunci HP Anak
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function updateDailyLimit(val) {
+      appState.parental.dailyLimit = parseInt(val);
+      render();
+    }
+
+    function adjustDailyLimit(delta) {
+      const next = Math.max(15, Math.min(120, appState.parental.dailyLimit + delta));
+      appState.parental.dailyLimit = next;
+      showToast(`Batas waktu diubah menjadi ${next} menit.`);
+      render();
+    }
+
+    function cycleAppStatus(appId) {
+      const app = appState.parental.apps.find(a => a.id === appId);
+      const order = ['Diizinkan', 'Dibatasi', 'Diblokir'];
+      const nextIdx = (order.indexOf(app.status) + 1) % order.length;
+      app.status = order[nextIdx];
+      render();
+    }
+
+    function toggleRemoteLock() {
+      appState.parental.isLocked = !appState.parental.isLocked;
+      showToast(appState.parental.isLocked ? 'Status perangkat anak: TERKUNCI' : 'Status perangkat anak: TERBUKA');
+      render();
+    }
+
+    function showChildLockScreen() {
+      appState.parental.isLocked = true;
+      document.getElementById('pin-unlock-input').value = '';
+      document.getElementById('pin-error-msg').classList.add('hidden');
+      document.getElementById('child-lock-overlay').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function verifyUnlockPin() {
+      const pin = document.getElementById('pin-unlock-input').value.trim();
+      if (pin === '1234') {
+        appState.parental.isLocked = false;
+        document.getElementById('child-lock-overlay').classList.add('hidden');
+        showToast('Layar kunci dibuka dengan PIN Orang Tua!');
+        render();
+      } else {
+        document.getElementById('pin-error-msg').classList.remove('hidden');
+      }
+    }
+
+    function openActivityFromLock(actId) {
+      document.getElementById('child-lock-overlay').classList.add('hidden');
+      appState.parental.isLocked = false;
+      appState.activeTab = 'aktivitas';
+      openSubView('detail-aktivitas', actId);
+      showToast('Dialihkan ke panduan Menggambar Pelangi!');
+    }
+
+    // Initialize App
+    window.onload = function () {
+      render();
+    };
+  </script>
+  <!-- Registrasi Service Worker untuk Akses Offline -->
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker
+        .register('./sw.js', { scope: './' })
+        .then((reg) => console.log('PWA Service Worker aktif:', reg.scope))
+        .catch((err) => console.error('Gagal mendaftarkan Service Worker:', err));
+    });
+  }
+</script>
+
+</body>
+</html>
