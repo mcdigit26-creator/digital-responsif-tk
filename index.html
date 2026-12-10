@@ -12,6 +12,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <!-- Lucide Icons CDN -->
   <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Supabase JS v2 CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <script>
     tailwind.config = {
@@ -165,6 +167,134 @@
     // ==========================================
     // 1. STATE & DUMMY DATA
     // ==========================================
+    // ==========================================
+    // 0. KONEKSI SUPABASE (5 TABEL INTI)
+    // ==========================================
+    const SUPABASE_URL = 'https://wfhtdubpvwyvclyintkt.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_VtEn9fh4ze8Vv7CEKAfEuw_A4fw9WE7';
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    const KODE_KELUARGA_AKTIF = 'TK-001';
+    let currentKeluargaId = null;
+    let chatSubscription = null;
+
+    function getTodayISO() {
+      const now = new Date();
+      const offset = now.getTimezoneOffset() * 60000;
+      return new Date(now - offset).toISOString().split('T')[0];
+    }
+
+    function formatTimeLabel(isoStr) {
+      if (!isoStr) return 'Baru saja';
+      const d = new Date(isoStr);
+      const jam = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+      const tgl = new Date(d - d.getTimezoneOffset() * 60000).toISOString().split('T')[0];
+      return tgl === getTodayISO() ? `Hari Ini, ${jam}` : `${tgl}, ${jam}`;
+    }
+
+    async function loadDataFromSupabase() {
+      try {
+        // 1. Ambil profil keluarga berdasarkan kode (default: TK-001)
+        const { data: kel, error: errKel } = await db
+          .from('keluarga')
+          .select('*')
+          .eq('kode_keluarga', KODE_KELUARGA_AKTIF)
+          .single();
+
+        if (errKel || !kel) {
+          console.error('Gagal memuat keluarga:', errKel);
+          showToast('Gagal terhubung ke database keluarga.');
+          return;
+        }
+
+        currentKeluargaId = kel.id;
+        appState.parental.childName = `Ananda ${kel.nama_anak}`;
+        appState.parental.deviceName = kel.nama_perangkat || 'HP Anak';
+        appState.parental.dailyLimit = kel.batas_harian_menit || 60;
+
+        const todayISO = getTodayISO();
+
+        // 2. Ambil 4 tabel lainnya secara paralel
+        const [resJurnal, resCheck, resAkt, resChat] = await Promise.all([
+          db.from('jurnal_gadget').select('*').eq('keluarga_id', currentKeluargaId).order('created_at', { ascending: false }),
+          db.from('checklist_harian').select('*').eq('keluarga_id', currentKeluargaId).eq('tanggal', todayISO),
+          db.from('catatan_aktivitas').select('*').eq('keluarga_id', currentKeluargaId),
+          db.from('konsultasi').select('*').eq('keluarga_id', currentKeluargaId).order('created_at', { ascending: true })
+        ]);
+
+        // Map Jurnal Gadget
+        if (resJurnal.data) {
+          appState.gadgetLogs = resJurnal.data.map(row => ({
+            id: row.id,
+            date: formatTimeLabel(row.created_at),
+            isToday: row.tanggal === todayISO,
+            duration: row.durasi_menit,
+            content: row.konten,
+            note: row.catatan || 'Didampingi orang tua dengan baik.'
+          }));
+        }
+
+        // Map Checklist Harian (Hari Ini)
+        if (resCheck.data) {
+          const checkMap = {};
+          resCheck.data.forEach(r => { checkMap[r.item_id] = r.selesai; });
+          appState.dailyChecklist.forEach(item => {
+            item.done = !!checkMap[item.id];
+          });
+        }
+
+        // Map Catatan & Status Aktivitas Tanpa Gadget
+        if (resAkt.data) {
+          appState.activityNotes = {};
+          appState.completedActivities = [];
+          resAkt.data.forEach(r => {
+            if (r.catatan) appState.activityNotes[r.activity_slug] = r.catatan;
+            if (r.selesai) appState.completedActivities.push(r.activity_slug);
+          });
+        }
+
+        // Map Chat Konsultasi
+        if (resChat.data && resChat.data.length > 0) {
+          appState.chatMessages = resChat.data.map(r => ({
+            id: r.id,
+            sender: r.pengirim,
+            name: r.pengirim === 'ortu' ? kel.nama_orang_tua : 'Ibu Sari (Guru TK Bina Bangsa 2)',
+            time: formatTimeLabel(r.created_at),
+            text: r.pesan
+          }));
+        }
+
+        render();
+        subscribeKonsultasiRealtime(kel.nama_orang_tua);
+      } catch (e) {
+        console.error('Error koneksi Supabase:', e);
+      }
+    }
+
+    function subscribeKonsultasiRealtime(namaOrtu) {
+      if (chatSubscription || !currentKeluargaId) return;
+      chatSubscription = db
+        .channel('konsultasi-live')
+        .on('postgres_changes', {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'konsultasi',
+          filter: `keluarga_id=eq.${currentKeluargaId}`
+        }, (payload) => {
+          const r = payload.new;
+          const exists = appState.chatMessages.some(m => m.id === r.id);
+          if (!exists) {
+            appState.chatMessages.push({
+              id: r.id,
+              sender: r.pengirim,
+              name: r.pengirim === 'ortu' ? namaOrtu : 'Ibu Sari (Guru TK Bina Bangsa 2)',
+              time: formatTimeLabel(r.created_at),
+              text: r.pesan
+            });
+            render();
+          }
+        })
+        .subscribe();
+    }
     const appState = {
       activeTab: 'beranda',
       activeSubView: null, // 'modul', 'flashcard', 'video', 'konsultasi', 'aturan', 'detail-aktivitas'
@@ -921,17 +1051,35 @@
       `;
     }
 
-    function saveActivityNote(id) {
+    async function saveActivityNote(id) {
       const val = document.getElementById('activity-note-input').value.trim();
       appState.activityNotes[id] = val;
-      showToast('Catatan orang tua berhasil disimpan!');
+      if (currentKeluargaId) {
+        await db.from('catatan_aktivitas').upsert({
+          keluarga_id: currentKeluargaId,
+          activity_slug: id,
+          catatan: val,
+          selesai: appState.completedActivities.includes(id),
+          updated_at: new Date().toISOString()
+        }, { onConflict: 'keluarga_id,activity_slug' });
+      }
+      showToast('Catatan orang tua tersimpan ke database!');
     }
 
-    function markActivityComplete(id) {
+    async function markActivityComplete(id) {
       if (!appState.completedActivities.includes(id)) {
         appState.completedActivities.push(id);
       }
-      showToast('Hebat! Aktivitas selesai & tercatat di Jurnal 🎉');
+      if (currentKeluargaId) {
+        await db.from('catatan_aktivitas').upsert({
+          keluarga_id: currentKeluargaId,
+          activity_slug: id,
+          catatan: appState.activityNotes[id] || '',
+          selesai: true,
+          updated_at: new Date().toISOString()
+        }, { onConflict: 'keluarga_id,activity_slug' });
+      }
+      showToast('Hebat! Aktivitas selesai & tersimpan di database 🎉');
       render();
     }
 
@@ -1066,29 +1214,52 @@
       render();
     }
 
-    function addGadgetLog() {
+    async function addGadgetLog() {
       const duration = parseInt(document.getElementById('log-duration').value) || 15;
       const content = document.getElementById('log-content').value;
       const note = document.getElementById('log-note').value.trim() || 'Didampingi orang tua dengan baik.';
 
-      const now = new Date();
-      const jam = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
-      appState.gadgetLogs.unshift({
-        id: Date.now(),
-        date: `Hari Ini, ${jam}`,
-        isToday: true,
-        duration,
-        content,
-        note
-      });
-      showToast('Catatan jurnal berhasil ditambahkan!');
-      render();
+      if (currentKeluargaId) {
+        const { data, error } = await db.from('jurnal_gadget').insert({
+          keluarga_id: currentKeluargaId,
+          tanggal: getTodayISO(),
+          durasi_menit: duration,
+          konten: content,
+          didampingi: true,
+          catatan: note
+        }).select().single();
+
+        if (!error && data) {
+          appState.gadgetLogs.unshift({
+            id: data.id,
+            date: formatTimeLabel(data.created_at),
+            isToday: true,
+            duration: data.durasi_menit,
+            content: data.konten,
+            note: data.catatan
+          });
+          showToast('Catatan jurnal tersimpan permanen!');
+          render();
+          return;
+        }
+      }
+      showToast('Gagal menyimpan ke database. Cek koneksi internet.');
     }
 
-    function toggleChecklist(id) {
+    async function toggleChecklist(id) {
       const item = appState.dailyChecklist.find(c => c.id === id);
-      if (item) item.done = !item.done;
+      if (!item) return;
+      item.done = !item.done;
       render();
+
+      if (currentKeluargaId) {
+        await db.from('checklist_harian').upsert({
+          keluarga_id: currentKeluargaId,
+          tanggal: getTodayISO(),
+          item_id: id,
+          selesai: item.done
+        }, { onConflict: 'keluarga_id,tanggal,item_id' });
+      }
     }
 
     // ---------- TAB 4: PROFIL ----------
@@ -1508,28 +1679,21 @@
       window.open(`https://wa.me/${nomorWA}?text=${pesan}`, '_blank');
     }
 
-    function sendChatMessage() {
+    async function sendChatMessage() {
       const input = document.getElementById('chat-input');
       const text = input.value.trim();
-      if (!text) return;
+      if (!text || !currentKeluargaId) return;
 
-      appState.chatMessages.push({
-        sender: 'ortu',
-        name: 'Bunda Rina',
-        time: 'Baru saja',
-        text
+      input.value = '';
+      const { error } = await db.from('konsultasi').insert({
+        keluarga_id: currentKeluargaId,
+        pengirim: 'ortu',
+        pesan: text
       });
-      render();
 
-      setTimeout(() => {
-        appState.chatMessages.push({
-          sender: 'guru',
-          name: 'Ibu Sari',
-          time: 'Baru saja',
-          text: 'Terima kasih Bunda Rina atas ceritanya! Mari kita pantau bersama di Jurnal Monitoring, dan jangan ragu mencoba aktivitas kreatif tanpa gadget ya.'
-        });
-        render();
-      }, 900);
+      if (error) {
+        showToast('Gagal mengirim pesan.');
+      }
     }
 
     // ---------- SUB-VIEW: ATURAN GADGET & PARENTAL CONTROL ----------
@@ -1608,9 +1772,16 @@
       `;
     }
 
+   async function saveDailyLimitToDB(limitVal) {
+      if (!currentKeluargaId) return;
+      await db.from('keluarga').update({ batas_harian_menit: limitVal }).eq('id', currentKeluargaId);
+    }
+
     function updateDailyLimit(val) {
-      appState.parental.dailyLimit = parseInt(val);
+      const next = parseInt(val);
+      appState.parental.dailyLimit = next;
       render();
+      saveDailyLimitToDB(next);
     }
 
     function adjustDailyLimit(delta) {
@@ -1618,6 +1789,7 @@
       appState.parental.dailyLimit = next;
       showToast(`Batas waktu diubah menjadi ${next} menit.`);
       render();
+      saveDailyLimitToDB(next);
     }
 
     function cycleAppStatus(appId) {
@@ -1627,9 +1799,10 @@
       render();
     }
 
-    // Initialize App
+    // Initialize App & Load Supabase Data
     window.onload = function () {
       render();
+      loadDataFromSupabase();
     };
   </script>
   <!-- Registrasi Service Worker untuk Akses Offline -->
