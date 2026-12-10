@@ -328,69 +328,6 @@
       }
     }
 
-        currentKeluargaId = kel.id;
-        appState.parental.childName = `Ananda ${kel.nama_anak}`;
-        appState.parental.deviceName = kel.nama_perangkat || 'HP Anak';
-        appState.parental.dailyLimit = kel.batas_harian_menit || 60;
-
-        const todayISO = getTodayISO();
-
-        // 2. Ambil 4 tabel lainnya secara paralel
-        const [resJurnal, resCheck, resAkt, resChat] = await Promise.all([
-          db.from('jurnal_gadget').select('*').eq('keluarga_id', currentKeluargaId).order('created_at', { ascending: false }),
-          db.from('checklist_harian').select('*').eq('keluarga_id', currentKeluargaId).eq('tanggal', todayISO),
-          db.from('catatan_aktivitas').select('*').eq('keluarga_id', currentKeluargaId),
-          db.from('konsultasi').select('*').eq('keluarga_id', currentKeluargaId).order('created_at', { ascending: true })
-        ]);
-
-        // Map Jurnal Gadget
-        if (resJurnal.data) {
-          appState.gadgetLogs = resJurnal.data.map(row => ({
-            id: row.id,
-            date: formatTimeLabel(row.created_at),
-            isToday: row.tanggal === todayISO,
-            duration: row.durasi_menit,
-            content: row.konten,
-            note: row.catatan || 'Didampingi orang tua dengan baik.'
-          }));
-        }
-
-        // Map Checklist Harian (Hari Ini)
-        if (resCheck.data) {
-          const checkMap = {};
-          resCheck.data.forEach(r => { checkMap[r.item_id] = r.selesai; });
-          appState.dailyChecklist.forEach(item => {
-            item.done = !!checkMap[item.id];
-          });
-        }
-
-        // Map Catatan & Status Aktivitas Tanpa Gadget
-        if (resAkt.data) {
-          appState.activityNotes = {};
-          appState.completedActivities = [];
-          resAkt.data.forEach(r => {
-            if (r.catatan) appState.activityNotes[r.activity_slug] = r.catatan;
-            if (r.selesai) appState.completedActivities.push(r.activity_slug);
-          });
-        }
-
-        // Map Chat Konsultasi
-        if (resChat.data && resChat.data.length > 0) {
-          appState.chatMessages = resChat.data.map(r => ({
-            id: r.id,
-            sender: r.pengirim,
-            name: r.pengirim === 'ortu' ? kel.nama_orang_tua : 'Ibu Sari (Guru TK Bina Bangsa 2)',
-            time: formatTimeLabel(r.created_at),
-            text: r.pesan
-          }));
-        }
-
-        render();
-        subscribeKonsultasiRealtime(kel.nama_orang_tua);
-      } catch (e) {
-        console.error('Error koneksi Supabase:', e);
-      }
-    }
 
     function subscribeKonsultasiRealtime(namaOrtu) {
       if (chatSubscription || !currentKeluargaId) return;
