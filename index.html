@@ -474,31 +474,25 @@
       }
     ];
 
-    // Video Edukasi Dummy Data
+    // Data Video Edukasi (Konten Resmi PKM)
     const videoData = [
       {
-        id: 'v1',
-        title: 'Pengasuhan Responsif',
-        duration: '03:45',
-        channel: 'Tim PKM Univ. Kader Bangsa',
-        thumbBg: 'from-[#1E88E5] to-[#64B5F6]',
-        points: ['Libatkan anak saat menentukan jam main gadget.', 'Tempel jadwal bergambar di dinding kamar.', 'Konsisten memberi pujian saat anak patuh.']
+        id: 'vid-pkm-1',
+        title: 'PKM Pengasuhan Digital Responsif',
+        duration: '02:48',
+        tag: 'Video Utama',
+        youtubeId: '5nGyCSSOXuI',
+        ready: true,
+        desc: 'Panduan praktis orang tua menerapkan pola asuh responsif saat mendampingi anak usia dini menggunakan gadget.'
       },
       {
-        id: 'v2',
-        title: 'Ide Permainan Sensorik Murah di Rumah',
-        duration: '04:20',
-        channel: 'Guru TK Bina Bangsa 2',
-        thumbBg: 'from-[#43A047] to-[#81C784]',
-        points: ['Gunakan bahan dapur aman seperti tepung & pewarna makanan.', 'Melatih kekuatan jari untuk persiapan menulis.', 'Anak betah bermain 30 menit tanpa mencari HP.']
-      },
-      {
-        id: 'v3',
-        title: 'Komunikasi Hangat: Mendampingi Bukan Memarahi',
-        duration: '05:10',
-        channel: 'Psikologi Anak Usia Dini',
-        thumbBg: 'from-[#AB47BC] to-[#CE93D8]',
-        points: ['Turunkan posisi tubuh sejajar mata anak saat berbicara.', 'Gunakan kalimat positif ("Ayo kita simpan HP-nya").', 'Bangun rutinitas pelukan sebelum tidur.']
+        id: 'vid-pkm-2',
+        title: 'Tips Mengalihkan Anak Tanpa Tantrum',
+        duration: 'Segera Hadir',
+        tag: 'Dalam Pengembangan',
+        youtubeId: '',
+        ready: false,
+        desc: 'Video praktik komunikasi positif dan transisi aktivitas tanpa gadget sedang dalam tahap produksi.'
       }
     ];
 
@@ -1371,20 +1365,38 @@
         <div class="animate-fade-in">
           <div class="bg-[#EF5350] text-white px-4 py-3.5 flex items-center gap-3 sticky top-0 z-20">
             <button onclick="goBack()" class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center"><i data-lucide="arrow-left" class="w-5 h-5"></i></button>
-            <h1 class="text-base font-extrabold">Video Edukasi</h1>
+            <div>
+              <h1 class="text-base font-extrabold leading-tight">Video Edukasi</h1>
+              <p class="text-[10px] text-red-100">Tontonan Panduan Orang Tua</p>
+            </div>
           </div>
+
           <div class="px-5 pt-4 space-y-3.5">
             ${videoData.map(v => `
-              <div onclick="openVideoModal('${v.id}')" class="bg-white rounded-2xl border border-slate-100 shadow-xs overflow-hidden cursor-pointer active:scale-[0.98] transition">
-                <div class="h-32 bg-gradient-to-r ${v.thumbBg} relative flex items-center justify-center">
-                  <div class="w-12 h-12 rounded-full bg-white/90 text-slate-900 flex items-center justify-center shadow-md">
-                    <i data-lucide="play" class="w-6 h-6 fill-current ml-0.5"></i>
+              <div onclick="${v.ready ? `openVideoModal('${v.id}')` : `showToast('Video ini sedang dalam pengembangan.')`}" class="bg-white rounded-2xl border border-slate-100 shadow-xs overflow-hidden cursor-pointer hover:border-[#EF5350]/40 active:scale-[0.99] transition">
+                ${v.ready ? `
+                  <div class="relative aspect-video bg-slate-900 overflow-hidden">
+                    <img src="https://img.youtube.com/vi/${v.youtubeId}/hqdefault.jpg" alt="${v.title}" class="w-full h-full object-cover opacity-90" />
+                    <div class="absolute inset-0 bg-black/25 flex items-center justify-center">
+                      <div class="w-12 h-12 rounded-full bg-[#EF5350] text-white flex items-center justify-center shadow-lg">
+                        <i data-lucide="play" class="w-5 h-5 fill-white ml-0.5"></i>
+                      </div>
+                    </div>
+                    <span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-black/75 text-white text-[10px] font-bold">${v.duration}</span>
                   </div>
-                  <span class="absolute bottom-2 right-2 bg-black/60 text-white text-[10px] font-bold px-2 py-0.5 rounded-md">${v.duration}</span>
-                </div>
-                <div class="p-3.5">
-                  <h3 class="text-sm font-extrabold text-slate-800">${v.title}</h3>
-                  <p class="text-[11px] font-semibold text-slate-500 mt-0.5">${v.channel}</p>
+                ` : `
+                  <div class="aspect-video bg-slate-50 border-b border-dashed border-slate-200 flex flex-col items-center justify-center text-slate-400 p-4">
+                    <i data-lucide="clapperboard" class="w-8 h-8 mb-1.5 text-slate-300"></i>
+                    <span class="text-[11px] font-extrabold text-slate-500">Dalam Pengembangan</span>
+                  </div>
+                `}
+                <div class="p-4">
+                  <div class="flex items-center justify-between mb-1.5">
+                    <span class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full ${v.ready ? 'bg-[#FFEBEE] text-[#EF5350]' : 'bg-amber-100 text-amber-800'}">${v.tag}</span>
+                    <span class="text-[10px] font-bold text-slate-400">${v.duration}</span>
+                  </div>
+                  <h3 class="text-sm font-extrabold text-slate-800 leading-snug">${v.title}</h3>
+                  <p class="text-xs text-slate-500 mt-1 leading-relaxed">${v.desc}</p>
                 </div>
               </div>
             `).join('')}
@@ -1395,23 +1407,47 @@
 
     function openVideoModal(id) {
       const v = videoData.find(x => x.id === id);
+      if (!v || !v.ready) return;
+
       openModal(`
-        <div class="p-5">
+        <div class="p-4">
           <div class="flex items-center justify-between mb-3">
-            <span class="text-xs font-extrabold text-[#EF5350]">Pemutar Video Edukasi</span>
-            <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
+            <span class="text-xs font-extrabold text-[#EF5350] flex items-center gap-1.5">
+              <i data-lucide="youtube" class="w-4 h-4"></i> Pemutar Video Edukasi
+            </span>
+            <button onclick="closeVideoModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
           </div>
-          <div class="h-44 rounded-2xl bg-gradient-to-br ${v.thumbBg} flex flex-col items-center justify-center text-white p-4 text-center mb-4">
-            <i data-lucide="play-circle" class="w-12 h-12 mb-2 opacity-90"></i>
-            <p class="text-xs font-bold">Video Edukasi Siap Diputar</p>
+
+          <!-- Embed YouTube Responsif 16:9 -->
+          <div class="w-full aspect-video rounded-2xl overflow-hidden bg-black shadow-inner mb-3">
+            <iframe
+              class="w-full h-full"
+              src="https://www.youtube.com/embed/${v.youtubeId}?rel=0&modestbranding=1"
+              title="${v.title}"
+              frameborder="0"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              referrerpolicy="strict-origin-when-cross-origin"
+              allowfullscreen>
+            </iframe>
           </div>
-          <h3 class="text-base font-black text-slate-900 mb-2">${v.title}</h3>
-          <h4 class="text-xs font-extrabold text-slate-700 mb-1.5">Poin Ringkasan:</h4>
-          <ul class="space-y-1.5 text-xs text-slate-600 list-disc pl-4">
-            ${v.points.map(pt => `<li>${pt}</li>`).join('')}
-          </ul>
+
+          <h3 class="text-sm font-black text-slate-800 leading-snug">${v.title}</h3>
+          <p class="text-xs text-slate-500 mt-1 leading-relaxed mb-3">${v.desc}</p>
+
+          <a href="https://youtu.be/${v.youtubeId}" target="_blank" rel="noopener noreferrer" class="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="external-link" class="w-3.5 h-3.5"></i> Buka langsung di aplikasi YouTube
+          </a>
         </div>
       `);
+    }
+
+    function closeVideoModal() {
+      // Kosongkan isi modal agar suara video YouTube langsung berhenti saat pop-up ditutup
+      const content = document.getElementById('modal-content');
+      if (content) content.innerHTML = '';
+      closeModal();
     }
 
     // ---------- SUB-VIEW: KONSULTASI ----------
