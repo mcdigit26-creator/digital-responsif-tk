@@ -173,23 +173,18 @@
     </div>
 
     <!-- Modal Konfirmasi Keluar Aplikasi (Native-like Back Handler) -->
-    <div id="exit-confirm-modal" onclick="if(event.target.id==='exit-confirm-modal') cancelExitApp()" class="hidden absolute inset-0 bg-slate-900/55 backdrop-blur-xs z-50 flex items-center justify-center p-5">
+    <div id="exit-confirm-modal" onclick="if(event.target.id==='exit-confirm-modal') cancelExitApp()" class="hidden absolute inset-0 bg-slate-900/55 backdrop-blur-xs z-[60] flex items-center justify-center p-5">
       <div class="bg-white w-full max-w-[320px] rounded-3xl p-5 shadow-2xl text-center animate-fade-in">
         <div class="w-12 h-12 mx-auto rounded-2xl bg-rose-50 text-[#EF5350] flex items-center justify-center mb-3">
           <i data-lucide="log-out" class="w-6 h-6"></i>
         </div>
         <h3 class="text-base font-black text-slate-900">Keluar dari Aplikasi?</h3>
-        <p class="text-xs text-slate-500 mt-1 mb-5 leading-relaxed">
-          Apakah Ayah & Bunda yakin ingin menutup aplikasi Pengasuhan Digital Responsif?
+        <p class="text-xs text-slate-500 mt-1.5 mb-4 leading-relaxed">
+          Tekan atau geser <strong>Kembali (Back) sekali lagi</strong> di HP Anda untuk menutup aplikasi.
         </p>
-        <div class="grid grid-cols-2 gap-2.5">
-          <button onclick="cancelExitApp()" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold transition active:scale-95">
-            Tetap di Sini
-          </button>
-          <button onclick="confirmExitApp()" class="py-2.5 px-3 rounded-xl bg-[#EF5350] hover:bg-rose-600 text-white text-xs font-extrabold shadow-xs transition active:scale-95">
-            Ya, Keluar
-          </button>
-        </div>
+        <button onclick="cancelExitApp()" class="w-full py-3 px-4 rounded-xl bg-[#1E88E5] hover:bg-blue-700 text-white text-xs font-extrabold shadow-xs transition active:scale-95">
+          Tetap di Aplikasi
+        </button>
       </div>
     </div>
     
@@ -2120,7 +2115,13 @@
       // Tetapkan posisi dasar '#exit' tanpa pushState dini
       window.history.replaceState({ pwaStep: 'exit-root' }, '', '#exit');
 
-      // Capture-phase click: pada sentuhan pertama yang sah, pasang '#beranda' di atas '#exit'
+      // Pasang '#beranda' saat jari mulai menyentuh layar (pointerdown) agar terpisah dari event click tombol
+      document.addEventListener('pointerdown', () => {
+        if (!isExitingApp && !isExitModalOpen) {
+          pushHomeGuardIfAtRoot();
+        }
+      }, { capture: true, passive: true });
+
       document.addEventListener('click', () => {
         if (!isExitingApp && !isExitModalOpen) {
           pushHomeGuardIfAtRoot();
@@ -2211,7 +2212,6 @@
       const el = document.getElementById('exit-confirm-modal');
       if (el) el.classList.add('hidden');
       window.history.back();
-      setTimeout(() => { window.close(); }, 150);
     }
 
     // Initialize App & Load Supabase Data
