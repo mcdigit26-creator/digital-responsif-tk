@@ -153,7 +153,24 @@
       </div>
     </div>
 
-
+<!-- Banner Notifikasi Pesan Masuk dari Guru -->
+    <div id="chat-notif-banner" onclick="openChatFromBanner()" class="hidden absolute top-14 left-4 right-4 z-50 bg-white border-l-4 border-teal-500 px-3.5 py-3 rounded-2xl shadow-2xl cursor-pointer animate-fade-in">
+      <div class="flex items-start gap-2.5">
+        <div class="w-8 h-8 rounded-xl bg-teal-100 text-teal-700 flex items-center justify-center shrink-0">
+          <i data-lucide="message-circle-more" class="w-4 h-4"></i>
+        </div>
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center justify-between">
+            <span id="chat-banner-title" class="text-[11px] font-black text-slate-900 truncate">Balasan Ibu Guru</span>
+            <span class="text-[9px] font-bold text-teal-600">Baru</span>
+          </div>
+          <p id="chat-banner-text" class="text-[11px] text-slate-600 truncate mt-0.5"></p>
+        </div>
+        <button onclick="event.stopPropagation(); hideChatBanner();" class="text-slate-400 p-0.5">
+          <i data-lucide="x" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+    </div>
     <!-- Floating Toast Notification -->
     <div id="toast-box" class="hidden absolute top-14 left-4 right-4 z-50 bg-slate-900/95 text-white px-4 py-3 rounded-2xl shadow-xl flex items-center gap-3 text-xs font-semibold animate-fade-in">
       <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i>
@@ -329,7 +346,61 @@
     }
 
 
+    let unreadChatCount = 0;
+    let guruConfig = { nama: 'Ibu Sari', wa: '' };
+    let chatBannerTimer = null;
+
+    function playNotifSound() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(660, ctx.currentTime + 0.16);
+        gain.gain.setValueAtTime(0.14, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.3);
+      } catch (e) {}
+    }
+
+    function showChatBanner(senderName, text) {
+      document.getElementById('chat-banner-title').textContent = senderName;
+      document.getElementById('chat-banner-text').textContent = text;
+      document.getElementById('chat-notif-banner').classList.remove('hidden');
+      lucide.createIcons();
+      clearTimeout(chatBannerTimer);
+      chatBannerTimer = setTimeout(hideChatBanner, 6500);
+    }
+
+    function hideChatBanner() {
+      const el = document.getElementById('chat-notif-banner');
+      if (el) el.classList.add('hidden');
+    }
+
+    function openChatFromBanner() {
+      hideChatBanner();
+      unreadChatCount = 0;
+      openSubView('konsultasi');
+    }
+
+    async function loadGuruConfig() {
+      try {
+        const { data } = await db.from('pengaturan_admin').select('*').in('kunci', ['nama_guru', 'wa_guru']);
+        (data || []).forEach(r => {
+          if (r.kunci === 'nama_guru' && r.nilai) guruConfig.nama = r.nilai;
+          if (r.kunci === 'wa_guru' && r.nilai) guruConfig.wa = r.nilai;
+        });
+      } catch (e) {}
+    }
+
     function subscribeKonsultasiRealtime(namaOrtu) {
+      loadGuruConfig();
       if (chatSubscription || !currentKeluargaId) return;
       chatSubscription = db
         .channel('konsultasi-live')
@@ -345,10 +416,18 @@
             appState.chatMessages.push({
               id: r.id,
               sender: r.pengirim,
-              name: r.pengirim === 'ortu' ? namaOrtu : 'Ibu Sari (Guru TK Bina Bangsa 2)',
+              name: r.pengirim === 'ortu' ? namaOrtu : `${guruConfig.nama} (Guru TK Bina Bangsa 2)`,
               time: formatTimeLabel(r.created_at),
               text: r.pesan
             });
+
+            if (r.pengirim === 'guru') {
+              playNotifSound();
+              if (appState.activeSubView !== 'konsultasi') {
+                unreadChatCount++;
+                showChatBanner(`Pesan dari ${guruConfig.nama}`, r.pesan);
+              }
+            }
             render();
           }
         })
@@ -805,6 +884,7 @@
 
     function openSubView(viewName, param = null) {
       appState.activeSubView = viewName;
+      if (viewName === 'konsultasi') { unreadChatCount = 0; hideChatBanner(); }
       if (viewName === 'detail-aktivitas') {
         appState.selectedActivityId = param;
       }
@@ -925,9 +1005,13 @@
                   <h1 class="text-sm font-black text-slate-800 leading-tight mt-0.5">Pengasuhan Digital Responsif</h1>
                 </div>
               </div>
-              <button onclick="openSubView('aturan')" class="w-9 h-9 rounded-xl bg-slate-50 hover:bg-[#E3F2FD] text-slate-600 hover:text-[#1E88E5] flex items-center justify-center transition" title="Kontrol Perangkat">
-                <i data-lucide="shield-check" class="w-5 h-5"></i>
-              </button>
+              <button onclick="openSubView('konsultasi')" class="relative bg-white p-3.5 rounded-2xl shadow-xs border border-slate-100 flex flex-col items-center text-center gap-2 hover:border-teal-400/40 active:scale-95 transition">
+                  ${unreadChatCount > 0 ? `<span class="absolute top-2.5 right-2.5 min-w-[20px] h-5 px-1.5 rounded-full bg-rose-500 text-white text-[10px] font-black flex items-center justify-center shadow-xs animate-bounce">${unreadChatCount}</span>` : ''}
+                  <div class="w-12 h-12 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center">
+                    <i data-lucide="messages-square" class="w-6 h-6"></i>
+                  </div>
+                  <span class="text-xs font-extrabold text-slate-800 leading-snug">Konsultasi Orang Tua & Guru</span>
+                </button>
             </div>
 
             <div class="mt-2">
@@ -1778,7 +1862,7 @@
               <button onclick="goBack()" class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center"><i data-lucide="arrow-left" class="w-5 h-5"></i></button>
               <div>
                 <h1 class="text-sm font-extrabold">Konsultasi Guru TK</h1>
-                <p class="text-[10px] text-teal-100">Ibu Sari • TK Bina Bangsa 2</p>
+                <p class="text-[10px] text-teal-100">${guruConfig.nama} • TK Bina Bangsa 2</p>
               </div>
             </div>
             <button onclick="openWhatsAppGuru()" class="px-2.5 py-1.5 rounded-xl bg-white text-teal-700 text-[10px] font-extrabold flex items-center gap-1 shadow-xs active:scale-95 transition">
@@ -1821,10 +1905,12 @@
     }
 
     function openWhatsAppGuru() {
-      // Ganti nomor di bawah dengan nomor WhatsApp resmi Ibu Guru (format 62...)
-      const nomorWA = '6281234567890';
-      const pesan = encodeURIComponent("Assalamu'alaikum Bu Sari, saya orang tua dari Ananda Arka ingin berkonsultasi mengenai pendampingan gadget.");
-      window.open(`https://wa.me/${nomorWA}?text=${pesan}`, '_blank');
+      if (!guruConfig.wa) {
+        showToast('Nomor WhatsApp Ibu Guru belum diatur oleh Admin.');
+        return;
+      }
+      const pesan = encodeURIComponent(`Assalamu'alaikum ${guruConfig.nama}, saya ${currentOrtuName} (orang tua dari ${appState.parental.childName}) ingin berkonsultasi mengenai pendampingan gadget.`);
+      window.open(`https://wa.me/${guruConfig.wa}?text=${pesan}`, '_blank');
     }
 
     async function sendChatMessage() {
