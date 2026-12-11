@@ -28,6 +28,9 @@
       <button onclick="checkPin()" class="w-full mt-4 bg-[#1E88E5] hover:bg-blue-700 text-white font-extrabold py-3 rounded-xl text-sm shadow-sm transition">
         Masuk Panel Admin
       </button>
+      <button onclick="lupaPinAdmin()" class="block mx-auto mt-3 text-xs font-bold text-[#1E88E5] hover:underline">
+        Lupa PIN Admin?
+      </button>
       <a href="./index.html" class="inline-block mt-4 text-xs font-bold text-slate-400 hover:text-slate-600">← Kembali ke Aplikasi Orang Tua</a>
     </div>
   </div>
@@ -48,6 +51,9 @@
       <div class="flex items-center gap-2">
         <button onclick="switchAdminTab('akun')" id="tab-akun" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-[#1E88E5] text-white transition">Kelola Akun Ibu</button>
         <button onclick="switchAdminTab('chat')" id="tab-chat" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Konsultasi Guru</button>
+        <button onclick="bukaModalGantiPin()" class="p-2 rounded-xl bg-amber-50 text-amber-700 hover:bg-amber-100 transition" title="Ganti PIN Admin">
+          <i data-lucide="key-round" class="w-4 h-4"></i>
+        </button>
         <button onclick="logoutAdmin()" class="p-2 rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-100 transition" title="Keluar">
           <i data-lucide="log-out" class="w-4 h-4"></i>
         </button>
@@ -119,7 +125,35 @@
       </div>
     </div>
   </div>
-
+<!-- MODAL EDIT AKUN IBU -->
+  <div id="edit-modal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm p-5 rounded-3xl shadow-2xl border border-slate-100">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-sm font-black text-slate-900">Edit Akun Ibu</h3>
+        <button onclick="tutupModalEdit()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <input type="hidden" id="edit-id" />
+      <div class="space-y-3">
+        <div>
+          <label class="text-xs font-bold text-slate-600 block mb-1">Nama Ibu / Orang Tua</label>
+          <input id="edit-ortu" type="text" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#1E88E5]" />
+        </div>
+        <div>
+          <label class="text-xs font-bold text-slate-600 block mb-1">Nama Anak (Siswa TK)</label>
+          <input id="edit-anak" type="text" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#1E88E5]" />
+        </div>
+        <div>
+          <label class="text-xs font-bold text-slate-600 block mb-1">Batas Gadget Harian (Menit)</label>
+          <input id="edit-limit" type="number" min="15" max="120" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#1E88E5]" />
+        </div>
+        <button onclick="simpanEditIbu()" class="w-full bg-[#1E88E5] hover:bg-blue-700 text-white font-extrabold py-2.5 rounded-xl text-xs shadow-sm transition">
+          Simpan Perubahan
+        </button>
+      </div>
+    </div>
+  </div>
   <!-- Toast -->
   <div id="toast" class="hidden fixed bottom-5 right-5 bg-slate-900 text-white text-xs font-bold px-4 py-3 rounded-xl shadow-xl z-50"></div>
 
@@ -210,6 +244,9 @@
               <a href="https://wa.me/?text=${waText}" target="_blank" class="px-2.5 py-1.5 rounded-xl bg-[#25D366] hover:bg-emerald-600 text-white text-[10px] font-extrabold flex items-center gap-1 transition">
                 <i data-lucide="message-circle" class="w-3 h-3"></i> Kirim WA
               </a>
+              <button onclick="bukaModalEdit('${f.id}')" class="px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 text-[10px] font-extrabold flex items-center gap-1 transition">
+                <i data-lucide="pencil" class="w-3 h-3"></i> Edit
+              </button>
               <button onclick="hapusAkunIbu('${f.id}', '${f.nama_orang_tua.replace(/'/g, "\\'")}')" class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-[10px] font-extrabold flex items-center gap-1 transition">
                 <i data-lucide="trash-2" class="w-3 h-3"></i> Hapus
               </button>
@@ -246,6 +283,48 @@
       const { error } = await db.from('keluarga').delete().eq('id', id);
       if (error) { showToast('Gagal menghapus akun.'); return; }
       showToast(`Akun ${nama} berhasil dihapus.`);
+      loadFamilies();
+    }
+    function lupaPinAdmin() {
+      const nomorAdminIT = '6285266444828'; // Ganti dengan nomor WA Anda (pengelola aplikasi)
+      const pesan = encodeURIComponent("Halo, saya lupa PIN Panel Admin aplikasi Pengasuhan Digital Responsif (TK Bina Bangsa 2). Mohon bantuannya untuk reset/info PIN.");
+      if (confirm('Jika lupa PIN Admin, klik OK untuk menghubungi Pengelola Aplikasi via WhatsApp.')) {
+        window.open(`https://wa.me/${nomorAdminIT}?text=${pesan}`, '_blank');
+      }
+    }
+
+    function bukaModalEdit(id) {
+      const f = families.find(x => x.id === id);
+      if (!f) return;
+      document.getElementById('edit-id').value = f.id;
+      document.getElementById('edit-ortu').value = f.nama_orang_tua;
+      document.getElementById('edit-anak').value = f.nama_anak;
+      document.getElementById('edit-limit').value = f.batas_harian_menit || 60;
+      document.getElementById('edit-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function tutupModalEdit() {
+      document.getElementById('edit-modal').classList.add('hidden');
+    }
+
+    async function simpanEditIbu() {
+      const id = document.getElementById('edit-id').value;
+      const ortu = document.getElementById('edit-ortu').value.trim();
+      const anak = document.getElementById('edit-anak').value.trim();
+      const limit = parseInt(document.getElementById('edit-limit').value) || 60;
+
+      if (!ortu || !anak) { showToast('Nama Ibu dan Nama Anak tidak boleh kosong!'); return; }
+
+      const { error } = await db.from('keluarga').update({
+        nama_orang_tua: ortu,
+        nama_anak: anak,
+        batas_harian_menit: limit
+      }).eq('id', id);
+
+      if (error) { showToast('Gagal menyimpan perubahan.'); return; }
+      tutupModalEdit();
+      showToast('Data akun ibu berhasil diperbarui!');
       loadFamilies();
     }
 
