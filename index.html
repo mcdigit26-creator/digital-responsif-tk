@@ -620,7 +620,7 @@
       }
     ];
 
-    // Flashcard Data (Konten Klien: Kartu 1 PILIH + Kartu 2-5 Dalam Pengembangan)
+   // Flashcard Data (Konten Resmi Klien: Kartu 1 - 11 dari Flashcard.pdf)
     const flashcardData = [
       {
         id: 1,
@@ -631,35 +631,117 @@
         frontImage: './flashcard-1-depan.jpg',
         backImage: './flashcard-1-belakang.jpg',
         audioFront: 'Kartu 1, Pilih. Pilih konten yang tepat untuk anak. Apa yang dilihat anak saat menggunakan gadget? Konten yang tepat membantu gadget menjadi media belajar, bukan hanya hiburan. Anak hebat, berawal dari pilihan yang tepat.',
-        audioBack: 'Langkah Ibu memilih konten: Pertama, pilih konten sesuai usia anak. Kedua, pilih konten yang aman dan bermanfaat. Ketiga, hindari konten yang tidak sesuai perkembangan anak. Keempat, periksa dan tonton dulu sebelum diberikan kepada anak. Contoh kalimat untuk anak: Ibu lihat dulu videonya ya, kita pilih yang baik untuk adik. Pilihan Ibu hari ini, membentuk masa depan anak.'
+        audioBack: 'Langkah Ibu memilih konten: Pertama, pilih konten sesuai usia anak. Kedua, pilih konten yang aman dan bermanfaat. Ketiga, hindari konten yang tidak sesuai perkembangan anak. Keempat, periksa dan tonton dulu sebelum diberikan kepada anak. Contoh kalimat untuk anak: Ibu lihat dulu videonya, ya. Kita pilih yang baik untuk adik. Ingat Ibu, jadikan gadget sebagai sarana belajar bersama, bukan pengasuh. Pilihan Ibu hari ini, membentuk masa depan anak.'
       },
       {
         id: 2,
         code: 'ATUR',
         title: 'Kartu 2: ATUR',
-        subtitle: 'Atur Durasi & Jadwal Gadget',
-        ready: false
+        subtitle: 'Atur Waktu & Jadwal Gadget Anak',
+        ready: true,
+        frontImage: './flashcard-2-depan.jpg',
+        backImage: './flashcard-2-belakang.jpg',
+        audioFront: 'Kartu 2, Atur. Atur waktu dan jadwal penggunaan gadget untuk anak. Batasan waktu yang jelas membantu anak tumbuh sehat dan disiplin.',
+        audioBack: 'Langkah Ibu mengatur waktu gadget: Tetapkan durasi harian sesuai usia anak, sepakati kapan waktu boleh dan tidak boleh memakai gadget, gunakan pengingat waktu sebelum selesai, dan jalankan aturan dengan konsisten serta penuh kasih sayang.'
       },
       {
         id: 3,
         code: 'DAMPINGI',
         title: 'Kartu 3: DAMPINGI',
-        subtitle: 'Dampingi Anak Saat Bermain Gadget',
-        ready: false
+        subtitle: 'Temani Anak Saat Menggunakan Gadget',
+        ready: true,
+        frontImage: './flashcard-3-depan.jpg',
+        backImage: './flashcard-3-belakang.jpg',
+        audioFront: 'Kartu 3, Dampingi. Temani anak saat menggunakan gadget. Gadget bukan pengganti kehadiran Ibu. Temani, dengarkan, dan ajak anak berbicara tentang apa yang dilihatnya.',
+        audioBack: 'Langkah Ibu mendampingi anak: Duduk di dekat anak saat menonton, ajak berdiskusi tentang cerita atau warna di layar, jelaskan pesan baik dari tontonan, dan bangun interaksi dua arah agar gadget menjadi sarana kebersamaan.'
       },
       {
         id: 4,
         code: 'ALIHKAN',
         title: 'Kartu 4: ALIHKAN',
-        subtitle: 'Alihkan ke Aktivitas Tanpa Gadget',
-        ready: false
+        subtitle: 'Setelah Gadget, Kita Bermain Apa?',
+        ready: true,
+        frontImage: './flashcard-4-depan.jpg',
+        backImage: './flashcard-4-belakang.jpg',
+        audioFront: 'Kartu 4, Alihkan. Setelah gadget, kita bermain apa? Banyak kegiatan seru tanpa gadget yang bisa dilakukan bersama Ibu. Aktivitas yang menyenangkan membantu anak lebih mudah meninggalkan gadget.',
+        audioBack: 'Berikan pilihan aktivitas tanpa gadget, seperti membaca buku cerita, menggambar dan mewarnai, bermain puzzle, bermain balok, bermain peran, bermain di luar rumah, berkebun, atau memasak sederhana. Contoh kalimat untuk anak: Adik mau membaca buku atau bermain balok? Setelah gadget selesai, kita gambar bersama, yuk! Libatkan anak dalam memilih aktivitas, sesuaikan dengan minat dan usia anak, dan lakukan bersama agar lebih menyenangkan. Main bersama, tumbuh bersama.'
       },
       {
         id: 5,
         code: 'EVALUASI',
         title: 'Kartu 5: EVALUASI',
-        subtitle: 'Evaluasi Kebiasaan & Perkembangan Anak',
-        ready: false
+        subtitle: 'Lihat Perubahan Kecil Setiap Hari',
+        ready: true,
+        frontImage: './flashcard-5-depan.jpg',
+        backImage: './flashcard-5-belakang.jpg',
+        audioFront: 'Kartu 5, Evaluasi. Lihat perubahan kecil setiap hari. Pantau waktu gadget, konten yang dilihat, pendampingan Ibu, dan aktivitas pengganti. Perubahan kecil yang konsisten bisa jadi kebiasaan baik.',
+        audioBack: 'Langkah Ibu mengevaluasi perkembangan anak: Pertama, cek apakah waktu gadget sesuai aturan, apakah Ibu sudah mendampingi, apakah anak tetap bermain dan bergerak, dan apakah ada perubahan perilaku anak. Kedua, catat hal yang berjalan baik hari ini, hal yang perlu diperbaiki, dan rencana untuk besok. Ingat Ibu, evaluasi bukan untuk menyalahkan, tetapi untuk memperbaiki. Rayakan setiap perubahan positif, sekecil apa pun. Keluarga reflektif, anak tumbuh positif.'
+      },
+      {
+        id: 6,
+        code: 'EMOSI ANAK',
+        title: 'Kartu 6: MENGHADAPI EMOSI ANAK',
+        subtitle: 'Anak Marah Ketika Waktu Gadget Selesai',
+        ready: true,
+        frontImage: './flashcard-6-depan.jpg',
+        backImage: './flashcard-6-belakang.jpg',
+        audioFront: 'Kartu 6, Menghadapi Emosi Anak. Anak marah ketika waktu gadget selesai. Anak marah bukan berarti nakal, tetapi ia sedang belajar mengelola emosinya. Ibu tetap tenang, kita bisa melewati ini bersama. Setiap emosi adalah peluang untuk mengajarkan anak cara yang lebih baik.',
+        audioBack: 'Saat anak marah atau menangis karena waktu gadget habis, tetap tenang dan jangan membalas dengan bentakan. Validasi perasaan anak dengan lembut, beri waktu sejenak untuk menenangkan diri, lalu alihkan perhatian anak ke aktivitas seru yang sudah disiapkan bersama.'
+      },
+      {
+        id: 7,
+        code: 'ATURAN',
+        title: 'Kartu 7: ATURAN GADGET KELUARGA',
+        subtitle: 'Bersama Wujudkan Kebiasaan Digital yang Sehat',
+        ready: true,
+        frontImage: './flashcard-7-depan.jpg',
+        backImage: './flashcard-7-belakang.jpg',
+        audioFront: 'Kartu 7, Aturan Gadget Keluarga Kita. Bersama wujudkan kebiasaan digital yang sehat. Aturan kecil hari ini, dampak besar untuk masa depan anak kita. Kita bisa, mulai dari kesepakatan sederhana di rumah.',
+        audioBack: 'Kami sepakat: Gadget digunakan pada waktu yang ditentukan. Gadget tidak digunakan saat makan. Gadget tidak digunakan menjelang tidur. Setelah gadget selesai, lakukan aktivitas bersama. Aturan bersama, lebih mudah dijalankan, lebih bahagia dirasakan. Keluarga yang bijak, tumbuh bersama.'
+      },
+      {
+        id: 8,
+        code: 'KOMUNIKASI',
+        title: 'Kartu 8: KOMUNIKASI POSITIF',
+        subtitle: 'Kata-Kata Ibu Membentuk Anak',
+        ready: true,
+        frontImage: './flashcard-8-depan.jpg',
+        backImage: './flashcard-8-belakang.jpg',
+        audioFront: 'Kartu 8, Komunikasi Positif. Kata-kata Ibu membentuk anak. Kata yang lembut membantu anak merasa aman dan dipahami. Kalimat yang baik membantu anak lebih tenang, dekat, dan percaya diri. Bahasa yang hangat, hati anak lebih dekat.',
+        audioBack: 'Ubah kalimat menjadi positif. Hindari jangan rewel terus, ganti dengan Ibu dengar dulu, ya. Hindari diam dulu, ganti dengan yuk kita bicara pelan-pelan. Hindari kamu nakal, ganti dengan Ibu tahu kamu sedang kesal. Hindari main HP terus, ganti dengan sekarang waktunya kegiatan lain, ya. Ingat Ibu, dengarkan dulu sebelum menasihati dan gunakan nada bicara yang tenang. Kata yang baik hari ini, membentuk anak hebat esok hari.'
+      },
+      {
+        id: 9,
+        code: 'AKTIVITAS',
+        title: 'Kartu 9: AKTIVITAS TANPA GADGET',
+        subtitle: 'Ide Seru Bermain Bersama Anak',
+        ready: true,
+        frontImage: './flashcard-9-depan.jpg',
+        backImage: './flashcard-9-belakang.jpg',
+        audioFront: 'Kartu 9, Aktivitas Tanpa Gadget. Ide seru bermain bersama anak. Setelah layar dimatikan, kita mau bermain apa hari ini? Bermain bersama lebih seru daripada layar. Aktivitas sederhana membantu anak lebih aktif, kreatif, dan dekat dengan keluarga. Main sebentar di layar, bermain lebih lama di dunia nyata.',
+        audioBack: 'Pilihan aktivitas Ibu dan anak: membaca buku cerita, menggambar dan mewarnai, bermain puzzle, bermain balok, bermain peran, bermain di luar rumah, berkebun, dan memasak sederhana. Contoh kalimat untuk anak: Yuk kita main di luar rumah, udara segar dan menyenangkan. Ibu sudah siapkan aktivitas seru untuk adik. Aktivitas hari ini, kenangan indah untuk esok hari.'
+      },
+      {
+        id: 10,
+        code: 'JURNAL IBU',
+        title: 'Kartu 10: JURNAL IBU',
+        subtitle: 'Catatan Kecil Perubahan Besar',
+        ready: true,
+        frontImage: './flashcard-10-depan.jpg',
+        backImage: './flashcard-10-belakang.jpg',
+        audioFront: 'Kartu 10, Jurnal Ibu. Catatan kecil perubahan besar. Mencatat perubahan kecil membantu Ibu melihat perkembangan anak. Hari ini, apa yang Ibu lihat dari kebiasaan gadget anak? Jurnal sederhana membantu Ibu lebih peka, terarah, dan konsisten. Catat hari ini, dampaknya terasa esok hari.',
+        audioBack: 'Yang dicatat Ibu hari ini: durasi gadget, konten yang dilihat, apakah didampingi, perasaan anak, dan perubahan perilaku. Contoh kalimat untuk diri sendiri: Hari ini ada kemajuan kecil, saya belajar lebih tenang mendampingi anak, besok saya coba lebih konsisten lagi. Ingat Ibu, tidak perlu jurnal yang rumit, catatan singkat sudah sangat membantu. Jurnal hari ini, bekal Ibu mendampingi anak.'
+      },
+      {
+        id: 11,
+        code: 'KESEPAKATAN',
+        title: 'Kartu 11: KESEPAKATAN KELUARGA',
+        subtitle: 'Aturan Sederhana, Keluarga Lebih Harmonis',
+        ready: true,
+        frontImage: './flashcard-11-depan.jpg',
+        backImage: './flashcard-11-belakang.jpg',
+        audioFront: 'Kartu 11, Kesepakatan Keluarga. Aturan sederhana, keluarga lebih harmonis. Aturan yang dibuat bersama lebih mudah dijalankan. Kesepakatan keluarga mencakup waktu gadget, konten yang boleh, waktu tanpa gadget, dan aktivitas bersama. Kesepakatan hari ini, kebiasaan baik untuk masa depan anak.',
+        audioBack: 'Komitmen kecil, dampak besar. Yang disepakati bersama adalah waktu penggunaan gadget, konten yang boleh dilihat, situasi tanpa gadget saat makan, belajar, dan tidur, serta aktivitas bersama setelah gadget. Ingat Ibu: pertama, buat aturan yang sederhana. Kedua, jalankan dengan konsisten. Ketiga, berikan contoh yang baik di rumah. Rumah yang kompak, anak tumbuh lebih bijak.'
       }
     ];
 
