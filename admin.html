@@ -11,9 +11,34 @@
   <style>
     body { font-family: 'Plus Jakarta Sans', sans-serif; }
     h1, h2, h3 { font-family: 'Nunito', sans-serif; }
+    @keyframes slideDown {
+      from { opacity: 0; transform: translate(-50%, -14px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+    .animate-slide-down { animation: slideDown 0.25s ease-out forwards; }
   </style>
 </head>
 <body class="min-h-screen bg-slate-50 text-slate-800">
+
+  <!-- BANNER NOTIFIKASI PESAN MASUK (GLOBAL) -->
+  <div id="notif-banner" onclick="openChatFromBanner()" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md bg-white border-l-4 border-teal-500 rounded-2xl shadow-2xl p-3.5 cursor-pointer hover:bg-teal-50/40 transition animate-slide-down">
+    <div class="flex items-start gap-3">
+      <div class="w-9 h-9 rounded-xl bg-teal-100 text-teal-700 flex items-center justify-center shrink-0">
+        <i data-lucide="message-circle-more" class="w-5 h-5"></i>
+      </div>
+      <div class="flex-1 min-w-0">
+        <div class="flex items-center justify-between gap-2">
+          <span id="banner-sender" class="text-xs font-black text-slate-900 truncate">Pesan Baru</span>
+          <span class="text-[10px] font-bold text-teal-600 shrink-0">Baru saja</span>
+        </div>
+        <p id="banner-text" class="text-xs text-slate-600 truncate mt-0.5"></p>
+        <span class="inline-block text-[10px] font-extrabold text-teal-700 mt-1">Ketuk untuk membalas →</span>
+      </div>
+      <button onclick="event.stopPropagation(); hideNotifBanner();" class="text-slate-400 hover:text-slate-600 p-1">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+  </div>
 
   <!-- LAYAR LOGIN PIN ADMIN -->
   <div id="login-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-[#E3F2FD] to-[#FFF8E1]">
@@ -50,7 +75,13 @@
       </div>
       <div class="flex items-center gap-2">
         <button onclick="switchAdminTab('akun')" id="tab-akun" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-[#1E88E5] text-white transition">Kelola Akun Ibu</button>
-        <button onclick="switchAdminTab('chat')" id="tab-chat" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Konsultasi Guru</button>
+        <button onclick="switchAdminTab('chat')" id="tab-chat" class="relative px-4 py-2 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">
+          Konsultasi Guru
+          <span id="tab-chat-badge" class="hidden absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-rose-500 text-white text-[10px] font-black flex items-center justify-center shadow-sm">0</span>
+        </button>
+        <button onclick="bukaModalWaGuru()" class="p-2 rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition" title="Pengaturan Kontak WA Guru">
+          <i data-lucide="phone-call" class="w-4 h-4"></i>
+        </button>
         <button onclick="bukaModalGantiPin()" class="p-2 rounded-xl bg-amber-50 text-amber-700 hover:bg-amber-100 transition" title="Ganti PIN Admin">
           <i data-lucide="key-round" class="w-4 h-4"></i>
         </button>
@@ -122,6 +153,32 @@
             <i data-lucide="send" class="w-4 h-4"></i> Kirim
           </button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL PENGATURAN KONTAK WA GURU -->
+  <div id="wa-guru-modal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm p-5 rounded-3xl shadow-2xl border border-slate-100">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-sm font-black text-slate-900">Pengaturan Kontak WA Guru</h3>
+        <button onclick="tutupModalWaGuru()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="text-xs font-bold text-slate-600 block mb-1">Nama Ibu Guru (Tampil di Chat)</label>
+          <input id="input-nama-guru" type="text" placeholder="Contoh: Ibu Sari" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div>
+          <label class="text-xs font-bold text-slate-600 block mb-1">Nomor WhatsApp Aktif Ibu Guru</label>
+          <input id="input-wa-guru" type="tel" placeholder="Contoh: 081234567890 atau 62812..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <p class="text-[10px] text-slate-400 mt-1">Nomor ini otomatis terhubung ke tombol WhatsApp di aplikasi seluruh orang tua.</p>
+        </div>
+        <button onclick="simpanWaGuru()" class="w-full bg-[#25D366] hover:bg-emerald-600 text-white font-extrabold py-2.5 rounded-xl text-xs shadow-sm transition">
+          Simpan Kontak Guru
+        </button>
       </div>
     </div>
   </div>
@@ -216,9 +273,13 @@
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
     let currentAdminPin = 'responsif123';
+    let currentAdminTab = 'akun';
     let families = [];
     let selectedFamily = null;
-    let chatSub = null;
+    let unreadCounts = {};
+    let bannerFamilyId = null;
+    let bannerTimer = null;
+    let globalChatSub = null;
 
     function showToast(msg) {
       const t = document.getElementById('toast');
@@ -227,20 +288,64 @@
       setTimeout(() => t.classList.add('hidden'), 2600);
     }
 
+    function playNotifSound() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(660, ctx.currentTime + 0.16);
+        gain.gain.setValueAtTime(0.14, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.3);
+      } catch (e) {}
+    }
+
+    function showNotifBanner(familyId, senderName, text) {
+      bannerFamilyId = familyId;
+      document.getElementById('banner-sender').textContent = `Pesan baru dari ${senderName}`;
+      document.getElementById('banner-text').textContent = text;
+      document.getElementById('notif-banner').classList.remove('hidden');
+      lucide.createIcons();
+      clearTimeout(bannerTimer);
+      bannerTimer = setTimeout(hideNotifBanner, 6500);
+    }
+
+    function hideNotifBanner() {
+      document.getElementById('notif-banner').classList.add('hidden');
+    }
+
+    function openChatFromBanner() {
+      hideNotifBanner();
+      switchAdminTab('chat');
+      if (bannerFamilyId) selectChatFamily(bannerFamilyId);
+    }
+
+    function updateGlobalUnreadBadge() {
+      const total = Object.values(unreadCounts).reduce((a, b) => a + b, 0);
+      const badge = document.getElementById('tab-chat-badge');
+      if (total > 0) {
+        badge.textContent = total > 99 ? '99+' : total;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
     // ==========================================
-    // AUTENTIKASI & PENGATURAN PIN ADMIN
+    // AUTENTIKASI, PIN & KONTAK WA GURU
     // ==========================================
     async function fetchAdminPin() {
       try {
-        const { data } = await db
-          .from('pengaturan_admin')
-          .select('nilai')
-          .eq('kunci', 'admin_pin')
-          .single();
+        const { data } = await db.from('pengaturan_admin').select('nilai').eq('kunci', 'admin_pin').single();
         if (data && data.nilai) currentAdminPin = data.nilai;
-      } catch (e) {
-        console.warn('Menggunakan PIN cadangan:', e);
-      }
+      } catch (e) {}
       return currentAdminPin;
     }
 
@@ -260,6 +365,7 @@
       document.getElementById('login-screen').classList.add('hidden');
       document.getElementById('admin-app').classList.remove('hidden');
       loadFamilies();
+      subscribeGlobalChat();
       lucide.createIcons();
     }
 
@@ -272,10 +378,7 @@
       document.getElementById('lupa-pin-modal').classList.remove('hidden');
       lucide.createIcons();
     }
-
-    function tutupModalLupaPin() {
-      document.getElementById('lupa-pin-modal').classList.add('hidden');
-    }
+    function tutupModalLupaPin() { document.getElementById('lupa-pin-modal').classList.add('hidden'); }
 
     function hubungiWaAdminIT() {
       const pesan = encodeURIComponent("Halo Admin IT, saya lupa PIN Panel Admin aplikasi Pengasuhan Digital Responsif (TK Bina Bangsa 2). Mohon bantuannya untuk reset PIN.");
@@ -288,40 +391,53 @@
       window.location.href = `mailto:${EMAIL_ADMIN_IT}?subject=${subject}&body=${body}`;
     }
 
+    // --- Pengaturan Kontak WA Guru ---
+    async function bukaModalWaGuru() {
+      const { data } = await db.from('pengaturan_admin').select('*').in('kunci', ['nama_guru', 'wa_guru']);
+      const map = {};
+      (data || []).forEach(r => { map[r.kunci] = r.nilai; });
+      document.getElementById('input-nama-guru').value = map.nama_guru || 'Ibu Sari';
+      document.getElementById('input-wa-guru').value = map.wa_guru || '';
+      document.getElementById('wa-guru-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+    function tutupModalWaGuru() { document.getElementById('wa-guru-modal').classList.add('hidden'); }
+
+    async function simpanWaGuru() {
+      const nama = document.getElementById('input-nama-guru').value.trim() || 'Ibu Guru';
+      let wa = document.getElementById('input-wa-guru').value.replace(/[^0-9]/g, '');
+      if (wa.startsWith('0')) wa = '62' + wa.slice(1);
+      if (wa.length < 10) { showToast('Masukkan nomor WhatsApp yang valid (minimal 10 digit).'); return; }
+
+      const now = new Date().toISOString();
+      const { error } = await db.from('pengaturan_admin').upsert([
+        { kunci: 'nama_guru', nilai: nama, updated_at: now },
+        { kunci: 'wa_guru', nilai: wa, updated_at: now }
+      ]);
+
+      if (error) { showToast('Gagal menyimpan kontak WA Guru.'); return; }
+      tutupModalWaGuru();
+      showToast(`Kontak WA ${nama} (${wa}) berhasil disimpan!`);
+    }
+
+    // --- Ganti PIN Admin ---
     function bukaModalGantiPin() {
       document.getElementById('pin-lama').value = '';
       document.getElementById('pin-baru').value = '';
       document.getElementById('ganti-pin-modal').classList.remove('hidden');
       lucide.createIcons();
     }
-
-    function tutupModalGantiPin() {
-      document.getElementById('ganti-pin-modal').classList.add('hidden');
-    }
+    function tutupModalGantiPin() { document.getElementById('ganti-pin-modal').classList.add('hidden'); }
 
     async function simpanPinBaru() {
       const pinLama = document.getElementById('pin-lama').value.trim();
       const pinBaru = document.getElementById('pin-baru').value.trim();
       const pinAktif = await fetchAdminPin();
+      if (pinLama !== pinAktif) { showToast('PIN lama tidak sesuai!'); return; }
+      if (pinBaru.length < 6) { showToast('PIN baru minimal 6 karakter.'); return; }
 
-      if (pinLama !== pinAktif) {
-        showToast('PIN lama tidak sesuai!');
-        return;
-      }
-      if (pinBaru.length < 6) {
-        showToast('PIN baru minimal 6 karakter.');
-        return;
-      }
-
-      const { error } = await db
-        .from('pengaturan_admin')
-        .upsert({ kunci: 'admin_pin', nilai: pinBaru, updated_at: new Date().toISOString() });
-
-      if (error) {
-        showToast('Gagal menyimpan PIN baru. Pastikan tabel pengaturan_admin sudah dibuat.');
-        return;
-      }
-
+      const { error } = await db.from('pengaturan_admin').upsert({ kunci: 'admin_pin', nilai: pinBaru, updated_at: new Date().toISOString() });
+      if (error) { showToast('Gagal menyimpan PIN baru.'); return; }
       currentAdminPin = pinBaru;
       tutupModalGantiPin();
       showToast('PIN Admin berhasil diperbarui!');
@@ -331,6 +447,7 @@
     // NAVIGASI TAB & KELOLA AKUN IBU
     // ==========================================
     function switchAdminTab(tab) {
+      currentAdminTab = tab;
       const isAkun = tab === 'akun';
       document.getElementById('view-akun').classList.toggle('hidden', !isAkun);
       document.getElementById('view-chat').classList.toggle('hidden', isAkun);
@@ -338,8 +455,8 @@
         ? 'px-4 py-2 rounded-xl text-xs font-extrabold bg-[#1E88E5] text-white transition'
         : 'px-4 py-2 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-600 hover:bg-slate-200 transition';
       document.getElementById('tab-chat').className = !isAkun
-        ? 'px-4 py-2 rounded-xl text-xs font-extrabold bg-teal-600 text-white transition'
-        : 'px-4 py-2 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-600 hover:bg-slate-200 transition';
+        ? 'relative px-4 py-2 rounded-xl text-xs font-extrabold bg-teal-600 text-white transition'
+        : 'relative px-4 py-2 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-600 hover:bg-slate-200 transition';
       if (!isAkun) renderChatFamilyList();
     }
 
@@ -389,6 +506,7 @@
           </div>
         `;
       }).join('');
+      if (currentAdminTab === 'chat') renderChatFamilyList();
       lucide.createIcons();
     }
 
@@ -405,7 +523,6 @@
         nama_anak: anak,
         batas_harian_menit: limit
       });
-
       if (error) { showToast('Gagal membuat akun: ' + error.message); return; }
       document.getElementById('new-ortu').value = '';
       document.getElementById('new-anak').value = '';
@@ -423,25 +540,16 @@
       document.getElementById('edit-modal').classList.remove('hidden');
       lucide.createIcons();
     }
-
-    function tutupModalEdit() {
-      document.getElementById('edit-modal').classList.add('hidden');
-    }
+    function tutupModalEdit() { document.getElementById('edit-modal').classList.add('hidden'); }
 
     async function simpanEditIbu() {
       const id = document.getElementById('edit-id').value;
       const ortu = document.getElementById('edit-ortu').value.trim();
       const anak = document.getElementById('edit-anak').value.trim();
       const limit = parseInt(document.getElementById('edit-limit').value) || 60;
-
       if (!ortu || !anak) { showToast('Nama Ibu dan Nama Anak tidak boleh kosong!'); return; }
 
-      const { error } = await db.from('keluarga').update({
-        nama_orang_tua: ortu,
-        nama_anak: anak,
-        batas_harian_menit: limit
-      }).eq('id', id);
-
+      const { error } = await db.from('keluarga').update({ nama_orang_tua: ortu, nama_anak: anak, batas_harian_menit: limit }).eq('id', id);
       if (error) { showToast('Gagal menyimpan perubahan.'); return; }
       tutupModalEdit();
       showToast('Data akun ibu berhasil diperbarui!');
@@ -457,39 +565,67 @@
     }
 
     // ==========================================
-    // KONSULTASI GURU (LIVE CHAT)
+    // KONSULTASI GURU (LIVE CHAT + NOTIFIKASI)
     // ==========================================
+    function subscribeGlobalChat() {
+      if (globalChatSub) return;
+      globalChatSub = db.channel('admin-global-konsultasi')
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'konsultasi' }, (payload) => {
+          const r = payload.new;
+          const isCurrentOpen = currentAdminTab === 'chat' && selectedFamily && selectedFamily.id === r.keluarga_id;
+
+          if (isCurrentOpen) {
+            fetchAndRenderMessages(r.keluarga_id);
+            if (r.pengirim === 'ortu') playNotifSound();
+          } else if (r.pengirim === 'ortu') {
+            unreadCounts[r.keluarga_id] = (unreadCounts[r.keluarga_id] || 0) + 1;
+            updateGlobalUnreadBadge();
+            if (currentAdminTab === 'chat') renderChatFamilyList();
+            const fam = families.find(f => f.id === r.keluarga_id);
+            showNotifBanner(r.keluarga_id, fam ? fam.nama_orang_tua : 'Orang Tua', r.pesan);
+            playNotifSound();
+          }
+        })
+        .subscribe();
+    }
+
     function renderChatFamilyList() {
       const el = document.getElementById('chat-family-list');
       if (families.length === 0) {
         el.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">Belum ada orang tua terdaftar.</p>';
         return;
       }
-      el.innerHTML = families.map(f => `
-        <button onclick="selectChatFamily('${f.id}')" class="w-full text-left p-3 rounded-xl border transition ${selectedFamily && selectedFamily.id === f.id ? 'bg-teal-50 border-teal-300' : 'bg-white border-slate-100 hover:bg-slate-50'}">
-          <p class="text-xs font-extrabold text-slate-800">${f.nama_orang_tua}</p>
-          <p class="text-[10px] text-slate-500">Ananda ${f.nama_anak} • ${f.kode_keluarga}</p>
-        </button>
-      `).join('');
+      el.innerHTML = families.map(f => {
+        const unread = unreadCounts[f.id] || 0;
+        const isSelected = selectedFamily && selectedFamily.id === f.id;
+        return `
+          <button onclick="selectChatFamily('${f.id}')" class="w-full text-left p-3 rounded-xl border transition flex items-center justify-between gap-2 ${isSelected ? 'bg-teal-50 border-teal-300' : 'bg-white border-slate-100 hover:bg-slate-50'}">
+            <div class="min-w-0">
+              <p class="text-xs font-extrabold text-slate-800 truncate">${f.nama_orang_tua}</p>
+              <p class="text-[10px] text-slate-500 truncate">Ananda ${f.nama_anak} • ${f.kode_keluarga}</p>
+            </div>
+            ${unread > 0 ? `<span class="shrink-0 min-w-[20px] h-5 px-1.5 rounded-full bg-rose-500 text-white text-[10px] font-black flex items-center justify-center">${unread}</span>` : ''}
+          </button>
+        `;
+      }).join('');
     }
 
     async function selectChatFamily(id) {
       selectedFamily = families.find(f => f.id === id);
       if (!selectedFamily) return;
+      unreadCounts[id] = 0;
+      updateGlobalUnreadBadge();
       renderChatFamilyList();
 
       document.getElementById('chat-header').textContent = `Konsultasi: ${selectedFamily.nama_orang_tua} (Ananda ${selectedFamily.nama_anak})`;
       document.getElementById('guru-chat-input').disabled = false;
       document.getElementById('btn-guru-send').disabled = false;
+      await fetchAndRenderMessages(id);
+    }
 
+    async function fetchAndRenderMessages(id) {
       const { data } = await db.from('konsultasi').select('*').eq('keluarga_id', id).order('created_at', { ascending: true });
       renderMessages(data || []);
-
-      if (chatSub) db.removeChannel(chatSub);
-      chatSub = db.channel('guru-chat-' + id)
-        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'konsultasi', filter: `keluarga_id=eq.${id}` }, () => {
-          selectChatFamily(id);
-        }).subscribe();
     }
 
     function renderMessages(msgs) {
@@ -524,7 +660,7 @@
         pesan: text
       });
       if (error) showToast('Gagal mengirim balasan.');
-      else selectChatFamily(selectedFamily.id);
+      else fetchAndRenderMessages(selectedFamily.id);
     }
 
     window.onload = function() {
