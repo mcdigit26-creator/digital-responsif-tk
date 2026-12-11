@@ -172,21 +172,7 @@
       </div>
     </div>
 
-    <!-- Modal Konfirmasi Keluar Aplikasi (Native-like Back Handler) -->
-    <div id="exit-confirm-modal" onclick="if(event.target.id==='exit-confirm-modal') cancelExitApp()" class="hidden absolute inset-0 bg-slate-900/55 backdrop-blur-xs z-[60] flex items-center justify-center p-5">
-      <div class="bg-white w-full max-w-[320px] rounded-3xl p-5 shadow-2xl text-center animate-fade-in">
-        <div class="w-12 h-12 mx-auto rounded-2xl bg-rose-50 text-[#EF5350] flex items-center justify-center mb-3">
-          <i data-lucide="log-out" class="w-6 h-6"></i>
-        </div>
-        <h3 class="text-base font-black text-slate-900">Keluar dari Aplikasi?</h3>
-        <p class="text-xs text-slate-500 mt-1.5 mb-4 leading-relaxed">
-          Tekan atau geser <strong>Kembali (Back) sekali lagi</strong> di HP Anda untuk menutup aplikasi.
-        </p>
-        <button onclick="cancelExitApp()" class="w-full py-3 px-4 rounded-xl bg-[#1E88E5] hover:bg-blue-700 text-white text-xs font-extrabold shadow-xs transition active:scale-95">
-          Tetap di Aplikasi
-        </button>
-      </div>
-    </div>
+
     
     <!-- Floating Toast Notification -->
     <div id="toast-box" class="hidden absolute top-14 left-4 right-4 z-50 bg-slate-900/95 text-white px-4 py-3 rounded-2xl shadow-xl flex items-center gap-3 text-xs font-semibold animate-fade-in">
@@ -2071,7 +2057,7 @@
       render();
     }
     // ==========================================
-    // 4. HANDLER TOMBOL BACK & SWIPE BACK HP (HASH-BASED HISTORY STACK)
+    // 4. HANDLER TOMBOL BACK & SWIPE BACK HP (HASH-BASED + FIXED MODAL)
     // ==========================================
     let isExitModalOpen = false;
     let isExitingApp = false;
@@ -2111,17 +2097,71 @@
       );
     }
 
+    function handleBackNavigation(st) {
+      if (isExitingApp) return;
+
+      // Jika modal keluar sudah terbuka dan user swipe back lagi -> keluar
+      if (isExitModalOpen) {
+        confirmExitApp();
+        return;
+      }
+
+      // Jika modal artikel/info sedang terbuka -> tutup tanpa memanggil history.back() lagi
+      const modalOverlay = document.getElementById('modal-overlay');
+      const isModalOpen = modalOverlay && !modalOverlay.classList.contains('hidden');
+      const isLoginModal = !!document.getElementById('login-kode-input');
+      if (isModalOpen && !isLoginModal && (!st || st.pwaStep !== 'modal')) {
+        closeModal(true);
+        return;
+      }
+
+      // Hentikan video/suara jika berpindah halaman
+      if (typeof playingVideoId !== 'undefined') playingVideoId = null;
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+
+      // Jika mundur sampai ke '#exit' (root) atau hash kosong -> tampilkan pop-up konfirmasi keluar
+      const hash = window.location.hash;
+      if (!st || st.pwaStep === 'exit-root' || hash === '#exit' || hash === '') {
+        appState.activeTab = 'beranda';
+        appState.activeSubView = null;
+        render();
+        showExitConfirmModal();
+        return;
+      }
+
+      // Jika mundur ke '#beranda'
+      if (st.pwaStep === 'home') {
+        appState.activeTab = 'beranda';
+        appState.activeSubView = null;
+        render();
+        document.getElementById('main-content').scrollTop = 0;
+        return;
+      }
+
+      // Jika mundur ke tab lain (Aktivitas / Jurnal / Profil)
+      if (st.pwaStep === 'tab') {
+        appState.activeTab = st.tab || 'beranda';
+        appState.activeSubView = null;
+        render();
+        document.getElementById('main-content').scrollTop = 0;
+        return;
+      }
+
+      // Jika mundur ke sub-view lain
+      if (st.pwaStep === 'subview') {
+        appState.activeTab = st.tab || 'beranda';
+        appState.activeSubView = st.view || null;
+        if (st.param) appState.selectedActivityId = st.param;
+        render();
+        document.getElementById('main-content').scrollTop = 0;
+      }
+    }
+
     function initHardwareBackHandler() {
       // Tetapkan posisi dasar '#exit' tanpa pushState dini
       window.history.replaceState({ pwaStep: 'exit-root' }, '', '#exit');
 
-      // Pasang '#beranda' saat jari mulai menyentuh layar (pointerdown) agar terpisah dari event click tombol
-      document.addEventListener('pointerdown', () => {
-        if (!isExitingApp && !isExitModalOpen) {
-          pushHomeGuardIfAtRoot();
-        }
-      }, { capture: true, passive: true });
-
+      // Gunakan click (capture phase) & touchend sebagai user activation sah di Chrome Android
       document.addEventListener('click', () => {
         if (!isExitingApp && !isExitModalOpen) {
           pushHomeGuardIfAtRoot();
@@ -2129,62 +2169,16 @@
       }, true);
 
       window.addEventListener('popstate', (event) => {
-        if (isExitingApp) return;
-        const st = event.state;
+        handleBackNavigation(event.state);
+      });
 
-        // Jika modal keluar sudah terbuka dan user swipe back lagi -> keluar
-        if (isExitModalOpen) {
-          confirmExitApp();
-          return;
-        }
-
-        // Jika modal artikel/info sedang terbuka -> tutup tanpa memanggil history.back() lagi
-        const modalOverlay = document.getElementById('modal-overlay');
-        const isModalOpen = modalOverlay && !modalOverlay.classList.contains('hidden');
-        const isLoginModal = !!document.getElementById('login-kode-input');
-        if (isModalOpen && !isLoginModal && (!st || st.pwaStep !== 'modal')) {
-          closeModal(true);
-          return;
-        }
-
-        // Hentikan video/suara jika berpindah halaman
-        if (typeof playingVideoId !== 'undefined') playingVideoId = null;
-        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-
-        // Jika mundur sampai ke '#exit' (root) -> tampilkan pop-up konfirmasi keluar
-        if (!st || st.pwaStep === 'exit-root') {
+      // Fallback untuk browser mobile yang memicu hashchange saat kembali ke #exit
+      window.addEventListener('hashchange', () => {
+        if (!isExitingApp && !isExitModalOpen && (window.location.hash === '#exit' || window.location.hash === '')) {
           appState.activeTab = 'beranda';
           appState.activeSubView = null;
           render();
           showExitConfirmModal();
-          return;
-        }
-
-        // Jika mundur ke '#beranda'
-        if (st.pwaStep === 'home') {
-          appState.activeTab = 'beranda';
-          appState.activeSubView = null;
-          render();
-          document.getElementById('main-content').scrollTop = 0;
-          return;
-        }
-
-        // Jika mundur ke tab lain (Aktivitas / Jurnal / Profil)
-        if (st.pwaStep === 'tab') {
-          appState.activeTab = st.tab || 'beranda';
-          appState.activeSubView = null;
-          render();
-          document.getElementById('main-content').scrollTop = 0;
-          return;
-        }
-
-        // Jika mundur ke sub-view lain
-        if (st.pwaStep === 'subview') {
-          appState.activeTab = st.tab || 'beranda';
-          appState.activeSubView = st.view || null;
-          if (st.param) appState.selectedActivityId = st.param;
-          render();
-          document.getElementById('main-content').scrollTop = 0;
         }
       });
     }
@@ -2193,7 +2187,7 @@
       isExitModalOpen = true;
       const el = document.getElementById('exit-confirm-modal');
       if (el) {
-        el.classList.remove('hidden');
+        el.style.display = 'flex';
         lucide.createIcons();
       }
     }
@@ -2201,8 +2195,8 @@
     function cancelExitApp() {
       isExitModalOpen = false;
       const el = document.getElementById('exit-confirm-modal');
-      if (el) el.classList.add('hidden');
-      // Klik tombol "Tetap di Sini" adalah gestur sah -> pasang kembali '#beranda'
+      if (el) el.style.display = 'none';
+      // Klik tombol "Tetap di Aplikasi" adalah gestur sah -> pasang kembali '#beranda'
       window.history.pushState({ pwaStep: 'home', tab: 'beranda' }, '', '#beranda');
     }
 
@@ -2210,7 +2204,7 @@
       isExitingApp = true;
       isExitModalOpen = false;
       const el = document.getElementById('exit-confirm-modal');
-      if (el) el.classList.add('hidden');
+      if (el) el.style.display = 'none';
       window.history.back();
     }
 
@@ -2232,6 +2226,22 @@
     });
   }
 </script>
+
+  <!-- Modal Konfirmasi Keluar Aplikasi (Fixed Root, Independent of Tailwind/Overflow) -->
+  <div id="exit-confirm-modal" onclick="if(event.target.id==='exit-confirm-modal') cancelExitApp()" style="display:none; position:fixed; top:0; left:0; right:0; bottom:0; z-index:99999; background:rgba(15,23,42,0.62); backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px); align-items:center; justify-content:center; padding:20px;">
+    <div style="background:#ffffff; width:100%; max-width:320px; border-radius:24px; padding:22px; box-shadow:0 24px 50px rgba(0,0,0,0.28); text-align:center;">
+      <div style="width:48px; height:48px; margin:0 auto 12px; border-radius:16px; background:#FFF1F2; color:#EF5350; display:flex; align-items:center; justify-content:center;">
+        <i data-lucide="log-out" class="w-6 h-6"></i>
+      </div>
+      <h3 style="font-size:16px; font-weight:900; color:#0F172A; margin:0;">Keluar dari Aplikasi?</h3>
+      <p style="font-size:12px; color:#64748B; margin:8px 0 18px; line-height:1.55;">
+        Tekan atau geser <strong>Kembali (Back) sekali lagi</strong> di HP Anda untuk menutup aplikasi.
+      </p>
+      <button onclick="cancelExitApp()" style="width:100%; padding:12px 16px; border-radius:12px; background:#1E88E5; color:#ffffff; font-size:12px; font-weight:800; border:none; cursor:pointer;">
+        Tetap di Aplikasi
+      </button>
+    </div>
+  </div>
 
 </body>
 </html>
