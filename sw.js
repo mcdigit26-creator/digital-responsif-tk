@@ -1,5 +1,7 @@
-const CACHE_NAME = 'pengasuhan-digital-v1';
-const ASSETS_TO_CACHE = [
+const CACHE_NAME = 'pengasuhan-digital-v2';
+
+// File inti wajib agar aplikasi langsung terbuka offline
+const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.json',
@@ -7,17 +9,39 @@ const ASSETS_TO_CACHE = [
   './icon-512.png'
 ];
 
-// Tahap Install: Simpan file inti ke cache agar bisa dibuka offline
+// Aset konten terbaru (Modul PDF & 11 Flashcard bolak-balik)
+const CONTENT_ASSETS = [
+  './modul_edukasi.pdf',
+  './flashcard-1-depan.jpg',  './flashcard-1-belakang.jpg',
+  './flashcard-2-depan.jpg',  './flashcard-2-belakang.jpg',
+  './flashcard-3-depan.jpg',  './flashcard-3-belakang.jpg',
+  './flashcard-4-depan.jpg',  './flashcard-4-belakang.jpg',
+  './flashcard-5-depan.jpg',  './flashcard-5-belakang.jpg',
+  './flashcard-6-depan.jpg',  './flashcard-6-belakang.jpg',
+  './flashcard-7-depan.jpg',  './flashcard-7-belakang.jpg',
+  './flashcard-8-depan.jpg',  './flashcard-8-belakang.jpg',
+  './flashcard-9-depan.jpg',  './flashcard-9-belakang.jpg',
+  './flashcard-10-depan.jpg', './flashcard-10-belakang.jpg',
+  './flashcard-11-depan.jpg', './flashcard-11-belakang.jpg'
+];
+
+// Tahap Install: Simpan file inti & aset konten ke cache v2
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(ASSETS_TO_CACHE);
+    caches.open(CACHE_NAME).then(async (cache) => {
+      await cache.addAll(CORE_ASSETS);
+      // Simpan PDF & gambar flashcard secara individual agar tidak menggagalkan install jika ada 1 file yang belum ada
+      await Promise.allSettled(
+        CONTENT_ASSETS.map((url) =>
+          cache.add(url).catch(() => console.warn('Lewati cache:', url))
+        )
+      );
     })
   );
   self.skipWaiting();
 });
 
-// Tahap Activate: Hapus cache versi lama jika ada pembaruan
+// Tahap Activate: Hapus otomatis cache versi lama (v1)
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((cacheNames) => {
@@ -31,19 +55,19 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-// Tahap Fetch: Network-First untuk HTML (agar update cepat masuk), Cache-First untuk aset lain
+// Tahap Fetch: Network-First untuk aplikasi & konten, abaikan API Supabase
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 
   const requestUrl = new URL(event.request.url);
 
-  // Abaikan request ekstensi browser atau non-http
+  // Abaikan non-http dan permintaan API Supabase agar data selalu live
   if (!requestUrl.protocol.startsWith('http')) return;
+  if (requestUrl.hostname.includes('supabase.co')) return;
 
   event.respondWith(
     fetch(event.request)
       .then((networkResponse) => {
-        // Simpan salinan respon terbaru ke cache (termasuk CDN Tailwind/Font/Icon)
         if (networkResponse && (networkResponse.status === 200 || networkResponse.type === 'opaque')) {
           const responseClone = networkResponse.clone();
           caches.open(CACHE_NAME).then((cache) => {
@@ -53,12 +77,8 @@ self.addEventListener('fetch', (event) => {
         return networkResponse;
       })
       .catch(() => {
-        // Jika offline / tidak ada sinyal, ambil dari cache
         return caches.match(event.request).then((cachedResponse) => {
-          if (cachedResponse) {
-            return cachedResponse;
-          }
-          // Fallback ke halaman utama untuk navigasi offline
+          if (cachedResponse) return cachedResponse;
           if (event.request.mode === 'navigate') {
             return caches.match('./index.html');
           }
