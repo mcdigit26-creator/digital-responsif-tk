@@ -171,6 +171,28 @@
         </button>
       </div>
     </div>
+
+    <!-- Modal Konfirmasi Keluar Aplikasi (Native-like Back Handler) -->
+    <div id="exit-confirm-modal" onclick="if(event.target.id==='exit-confirm-modal') cancelExitApp()" class="hidden absolute inset-0 bg-slate-900/55 backdrop-blur-xs z-50 flex items-center justify-center p-5">
+      <div class="bg-white w-full max-w-[320px] rounded-3xl p-5 shadow-2xl text-center animate-fade-in">
+        <div class="w-12 h-12 mx-auto rounded-2xl bg-rose-50 text-[#EF5350] flex items-center justify-center mb-3">
+          <i data-lucide="log-out" class="w-6 h-6"></i>
+        </div>
+        <h3 class="text-base font-black text-slate-900">Keluar dari Aplikasi?</h3>
+        <p class="text-xs text-slate-500 mt-1 mb-5 leading-relaxed">
+          Apakah Ayah & Bunda yakin ingin menutup aplikasi Pengasuhan Digital Responsif?
+        </p>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button onclick="cancelExitApp()" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold transition active:scale-95">
+            Tetap di Sini
+          </button>
+          <button onclick="confirmExitApp()" class="py-2.5 px-3 rounded-xl bg-[#EF5350] hover:bg-rose-600 text-white text-xs font-extrabold shadow-xs transition active:scale-95">
+            Ya, Keluar
+          </button>
+        </div>
+      </div>
+    </div>
+    
     <!-- Floating Toast Notification -->
     <div id="toast-box" class="hidden absolute top-14 left-4 right-4 z-50 bg-slate-900/95 text-white px-4 py-3 rounded-2xl shadow-xl flex items-center gap-3 text-xs font-semibold animate-fade-in">
       <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i>
@@ -2032,9 +2054,90 @@
       showToast(`${app.name}: ${app.status}`);
       render();
     }
+  // ==========================================
+    // 4. HANDLER TOMBOL BACK HP (NATIVE-LIKE UX)
+    // ==========================================
+    let isExitModalOpen = false;
+    let isExitingApp = false;
 
+    function ensureBackGuard() {
+      if (isExitingApp || isExitModalOpen) return;
+      if (!window.history.state || window.history.state.pwaGuard !== 'app') {
+        window.history.pushState({ pwaGuard: 'app' }, '');
+      }
+    }
+
+    function initHardwareBackHandler() {
+      if (!window.history.state || !window.history.state.pwaGuard) {
+        window.history.replaceState({ pwaGuard: 'root' }, '');
+        window.history.pushState({ pwaGuard: 'app' }, '');
+      }
+
+      // Pastikan guard aktif setelah sentuhan pertama (aturan browser Chrome Android)
+      document.addEventListener('pointerdown', ensureBackGuard, { passive: true });
+
+      window.addEventListener('popstate', () => {
+        if (isExitingApp) return;
+
+        // 1. Jika pop-up artikel/modal biasa sedang terbuka (selain modal login), tutup modalnya dulu
+        const modalOverlay = document.getElementById('modal-overlay');
+        const isModalOpen = modalOverlay && !modalOverlay.classList.contains('hidden');
+        const isLoginModal = !!document.getElementById('login-kode-input');
+
+        if (isModalOpen && !isLoginModal) {
+          closeModal();
+          ensureBackGuard();
+          return;
+        }
+
+        // 2. Jika sedang di halaman sub-menu (Modul, Flashcard, Video, Konsultasi, Aturan, Detail Aktivitas)
+        if (appState.activeSubView) {
+          if (typeof playingVideoId !== 'undefined') playingVideoId = null;
+          if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+          goBack();
+          ensureBackGuard();
+          return;
+        }
+
+        // 3. Jika sedang di tab selain Beranda (Aktivitas, Jurnal, Profil), kembali ke Beranda
+        if (appState.activeTab !== 'beranda') {
+          switchTab('beranda');
+          ensureBackGuard();
+          return;
+        }
+
+        // 4. Sudah di halaman paling awal (Beranda) -> munculkan pop-up konfirmasi keluar
+        showExitConfirmModal();
+      });
+    }
+
+    function showExitConfirmModal() {
+      isExitModalOpen = true;
+      const el = document.getElementById('exit-confirm-modal');
+      if (el) {
+        el.classList.remove('hidden');
+        lucide.createIcons();
+      }
+    }
+
+    function cancelExitApp() {
+      isExitModalOpen = false;
+      const el = document.getElementById('exit-confirm-modal');
+      if (el) el.classList.add('hidden');
+      ensureBackGuard();
+    }
+
+    function confirmExitApp() {
+      isExitingApp = true;
+      isExitModalOpen = false;
+      const el = document.getElementById('exit-confirm-modal');
+      if (el) el.classList.add('hidden');
+      window.history.back();
+      setTimeout(() => { window.close(); }, 150);
+    }
     // Initialize App & Load Supabase Data
     window.onload = function () {
+      initHardwareBackHandler();
       render();
       loadDataFromSupabase();
     };
