@@ -901,9 +901,11 @@
     }
 
     function switchTab(tab) {
+      if (typeof playingVideoId !== 'undefined') playingVideoId = null;
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
       appState.activeTab = tab;
       appState.activeSubView = null;
-      ensureBackGuard();
+      syncHistoryForTab(tab);
       render();
       document.getElementById('main-content').scrollTop = 0;
     }
@@ -914,12 +916,18 @@
       if (viewName === 'detail-aktivitas') {
         appState.selectedActivityId = param;
       }
-      ensureBackGuard();
+      syncHistoryForSubView(viewName, param);
       render();
       document.getElementById('main-content').scrollTop = 0;
     }
 
     function goBack() {
+      if (typeof playingVideoId !== 'undefined') playingVideoId = null;
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      if (window.history.state && window.history.state.pwaStep === 'subview') {
+        window.history.back();
+        return;
+      }
       appState.activeSubView = null;
       render();
       document.getElementById('main-content').scrollTop = 0;
@@ -935,16 +943,24 @@
       }, 2800);
     }
 
-    function openModal(htmlContent) {
+    function openModal(htmlContent, isSystemLogin = false) {
       const overlay = document.getElementById('modal-overlay');
       const content = document.getElementById('modal-content');
       content.innerHTML = htmlContent;
       overlay.classList.remove('hidden');
+      if (!isSystemLogin && !document.getElementById('login-kode-input')) {
+        pushHomeGuardIfAtRoot();
+        window.history.pushState({ pwaStep: 'modal', tab: appState.activeTab, view: appState.activeSubView }, '', '#modal');
+      }
       lucide.createIcons();
     }
 
-    function closeModal() {
-      document.getElementById('modal-overlay').classList.add('hidden');
+    function closeModal(fromPopState = false) {
+      const overlay = document.getElementById('modal-overlay');
+      if (overlay) overlay.classList.add('hidden');
+      if (!fromPopState && window.history.state && window.history.state.pwaStep === 'modal') {
+        window.history.back();
+      }
     }
 
     document.getElementById('modal-overlay').addEventListener('click', (e) => {
@@ -2060,89 +2076,115 @@
       render();
     }
     // ==========================================
-    // 4. HANDLER TOMBOL BACK & SWIPE BACK HP (NATIVE-LIKE UX)
+    // 4. HANDLER TOMBOL BACK & SWIPE BACK HP (HASH-BASED HISTORY STACK)
     // ==========================================
     let isExitModalOpen = false;
     let isExitingApp = false;
-    let hasUserGestureGuard = false;
 
-    function ensureBackGuard(forcePush = false) {
+    function pushHomeGuardIfAtRoot() {
       if (isExitingApp || isExitModalOpen) return;
-      const state = window.history.state;
-      // Hanya pushState setelah interaksi pengguna agar tidak di-skip oleh Chrome Android
-      if (forcePush || !state || state.pwaGuard !== 'app' || !hasUserGestureGuard) {
-        if (state && state.pwaGuard === 'app' && !hasUserGestureGuard) {
-          // Ganti entri non-gestur dengan entri baru yang sah
-          window.history.pushState({ pwaGuard: 'app', activated: true }, '');
-        } else if (!state || state.pwaGuard !== 'app') {
-          window.history.pushState({ pwaGuard: 'app', activated: true }, '');
-        }
-        hasUserGestureGuard = true;
+      const st = window.history.state;
+      if (!st || st.pwaStep === 'exit-root') {
+        window.history.pushState({ pwaStep: 'home', tab: 'beranda' }, '', '#beranda');
       }
     }
 
-    function initHardwareBackHandler() {
-      // Set posisi dasar sebagai 'root' tanpa pushState dini (agar tidak terkena Chrome History Intervention)
-      if (!window.history.state || !window.history.state.pwaGuard) {
-        window.history.replaceState({ pwaGuard: 'root' }, '');
-      }
-
-      // Begitu pengguna menyentuh/mengklik layar pertama kali, pasang entri 'app' yang valid
-      const activateGuard = () => {
-        if (!isExitingApp && !isExitModalOpen) {
-          ensureBackGuard();
+    function syncHistoryForTab(tab) {
+      if (isExitingApp) return;
+      pushHomeGuardIfAtRoot();
+      const st = window.history.state;
+      if (tab === 'beranda') {
+        if (st && st.pwaStep !== 'home') {
+          window.history.replaceState({ pwaStep: 'home', tab: 'beranda' }, '', '#beranda');
         }
-      };
-      document.addEventListener('pointerdown', activateGuard, { passive: true });
-      document.addEventListener('click', activateGuard, { passive: true });
-      document.addEventListener('touchend', activateGuard, { passive: true });
+      } else {
+        if (st && st.pwaStep === 'home') {
+          window.history.pushState({ pwaStep: 'tab', tab: tab }, '', '#' + tab);
+        } else {
+          window.history.replaceState({ pwaStep: 'tab', tab: tab }, '', '#' + tab);
+        }
+      }
+    }
 
-      window.addEventListener('popstate', () => {
+    function syncHistoryForSubView(viewName, param) {
+      if (isExitingApp) return;
+      pushHomeGuardIfAtRoot();
+      window.history.pushState(
+        { pwaStep: 'subview', tab: appState.activeTab, view: viewName, param: param || null },
+        '',
+        '#' + viewName
+      );
+    }
+
+    function initHardwareBackHandler() {
+      // Tetapkan posisi dasar '#exit' tanpa pushState dini
+      window.history.replaceState({ pwaStep: 'exit-root' }, '', '#exit');
+
+      // Capture-phase click: pada sentuhan pertama yang sah, pasang '#beranda' di atas '#exit'
+      document.addEventListener('click', () => {
+        if (!isExitingApp && !isExitModalOpen) {
+          pushHomeGuardIfAtRoot();
+        }
+      }, true);
+
+      window.addEventListener('popstate', (event) => {
         if (isExitingApp) return;
+        const st = event.state;
 
-        // Jika pop-up keluar sudah terbuka lalu pengguna menekan Back lagi -> langsung keluar
+        // Jika modal keluar sudah terbuka dan user swipe back lagi -> keluar
         if (isExitModalOpen) {
           confirmExitApp();
           return;
         }
 
-        // 1. Jika pop-up artikel/modal biasa sedang terbuka (selain modal login), tutup modalnya dulu
+        // Jika modal artikel/info sedang terbuka -> tutup tanpa memanggil history.back() lagi
         const modalOverlay = document.getElementById('modal-overlay');
         const isModalOpen = modalOverlay && !modalOverlay.classList.contains('hidden');
         const isLoginModal = !!document.getElementById('login-kode-input');
-
-        if (isModalOpen && !isLoginModal) {
-          closeModal();
-          hasUserGestureGuard = false;
-          window.history.pushState({ pwaGuard: 'app', activated: false }, '');
+        if (isModalOpen && !isLoginModal && (!st || st.pwaStep !== 'modal')) {
+          closeModal(true);
           return;
         }
 
-        // 2. Jika sedang di halaman sub-menu (Modul, Flashcard, Video, Konsultasi, Aturan, Detail Aktivitas)
-        if (appState.activeSubView) {
-          if (typeof playingVideoId !== 'undefined') playingVideoId = null;
-          if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        // Hentikan video/suara jika berpindah halaman
+        if (typeof playingVideoId !== 'undefined') playingVideoId = null;
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+
+        // Jika mundur sampai ke '#exit' (root) -> tampilkan pop-up konfirmasi keluar
+        if (!st || st.pwaStep === 'exit-root') {
+          appState.activeTab = 'beranda';
           appState.activeSubView = null;
           render();
-          document.getElementById('main-content').scrollTop = 0;
-          hasUserGestureGuard = false;
-          window.history.pushState({ pwaGuard: 'app', activated: false }, '');
+          showExitConfirmModal();
           return;
         }
 
-        // 3. Jika sedang di tab selain Beranda (Aktivitas, Jurnal, Profil), kembali ke Beranda
-        if (appState.activeTab !== 'beranda') {
+        // Jika mundur ke '#beranda'
+        if (st.pwaStep === 'home') {
           appState.activeTab = 'beranda';
           appState.activeSubView = null;
           render();
           document.getElementById('main-content').scrollTop = 0;
-          hasUserGestureGuard = false;
-          window.history.pushState({ pwaGuard: 'app', activated: false }, '');
           return;
         }
 
-        // 4. Sudah di halaman paling awal (Beranda) -> munculkan pop-up konfirmasi keluar
-        showExitConfirmModal();
+        // Jika mundur ke tab lain (Aktivitas / Jurnal / Profil)
+        if (st.pwaStep === 'tab') {
+          appState.activeTab = st.tab || 'beranda';
+          appState.activeSubView = null;
+          render();
+          document.getElementById('main-content').scrollTop = 0;
+          return;
+        }
+
+        // Jika mundur ke sub-view lain
+        if (st.pwaStep === 'subview') {
+          appState.activeTab = st.tab || 'beranda';
+          appState.activeSubView = st.view || null;
+          if (st.param) appState.selectedActivityId = st.param;
+          render();
+          document.getElementById('main-content').scrollTop = 0;
+        }
       });
     }
 
@@ -2159,9 +2201,8 @@
       isExitModalOpen = false;
       const el = document.getElementById('exit-confirm-modal');
       if (el) el.classList.add('hidden');
-      // Klik tombol "Tetap di Sini" adalah user gesture sah -> pasang kembali guard 'app'
-      hasUserGestureGuard = false;
-      ensureBackGuard(true);
+      // Klik tombol "Tetap di Sini" adalah gestur sah -> pasang kembali '#beranda'
+      window.history.pushState({ pwaStep: 'home', tab: 'beranda' }, '', '#beranda');
     }
 
     function confirmExitApp() {
@@ -2172,6 +2213,7 @@
       window.history.back();
       setTimeout(() => { window.close(); }, 150);
     }
+
     // Initialize App & Load Supabase Data
     window.onload = function () {
       initHardwareBackHandler();
