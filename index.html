@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Pengasuhan Digital Responsif — App v1.0</title>
-  <!-- Tailwind CSS CDN --->
+  <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Plus Jakarta Sans & Nunito -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -12,7 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <!-- Lucide Icons CDN -->
   <script src="https://unpkg.com/lucide@latest"></script>
-  <!-- Supabase JS v2 CDN --->
+  <!-- Supabase JS v2 CDN -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <script>
@@ -247,7 +247,7 @@
           </div>
           <h2 class="text-lg font-black text-slate-900">Masuk Akun Keluarga</h2>
           <p class="text-xs text-slate-500 mt-1 mb-4">Masukkan Kode Keluarga yang diberikan oleh Ibu Guru TK Bina Bangsa 2.</p>
-          <input id="login-kode-input" type="text" placeholder="Contoh: TK-001 atau BB2-XXXX" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-black uppercase text-center tracking-wider focus:outline-none focus:ring-2 focus:ring-[#1E88E5]" />
+          <input id="login-kode-input" type="text" placeholder="Contoh: TK-001 atau BB2-XXXX" onkeydown="if(event.key==='Enter') submitKodeKeluarga()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-black uppercase text-center tracking-wider focus:outline-none focus:ring-2 focus:ring-[#1E88E5]" />
           <button onclick="submitKodeKeluarga()" class="w-full mt-3 bg-[#1E88E5] hover:bg-blue-700 text-white font-extrabold py-3 rounded-xl text-xs shadow-sm transition">
             Masuk Aplikasi
           </button>
@@ -418,7 +418,10 @@
           if (r.kunci === 'nama_guru' && r.nilai) guruConfig.nama = r.nilai;
           if (r.kunci === 'wa_guru' && r.nilai) guruConfig.wa = r.nilai;
         });
-      } catch (e) {}
+        render();
+      } catch (e) {
+        console.error('Gagal muat kontak guru:', e);
+      }
     }
 
     function subscribeKonsultasiRealtime(namaOrtu) {
@@ -900,6 +903,7 @@
     function switchTab(tab) {
       appState.activeTab = tab;
       appState.activeSubView = null;
+      ensureBackGuard();
       render();
       document.getElementById('main-content').scrollTop = 0;
     }
@@ -910,6 +914,7 @@
       if (viewName === 'detail-aktivitas') {
         appState.selectedActivityId = param;
       }
+      ensureBackGuard();
       render();
       document.getElementById('main-content').scrollTop = 0;
     }
@@ -943,7 +948,9 @@
     }
 
     document.getElementById('modal-overlay').addEventListener('click', (e) => {
-      if (e.target.id === 'modal-overlay') closeModal();
+      if (e.target.id === 'modal-overlay' && !document.getElementById('login-kode-input')) {
+        closeModal();
+      }
     });
 
     // ==========================================
@@ -1027,18 +1034,14 @@
                   <h1 class="text-sm font-black text-slate-800 leading-tight mt-0.5">Pengasuhan Digital Responsif</h1>
                 </div>
               </div>
-              <button onclick="openSubView('konsultasi')" class="relative bg-white p-3.5 rounded-2xl shadow-xs border border-slate-100 flex flex-col items-center text-center gap-2 hover:border-teal-400/40 active:scale-95 transition">
-                  ${unreadChatCount > 0 ? `<span class="absolute top-2.5 right-2.5 min-w-[20px] h-5 px-1.5 rounded-full bg-rose-500 text-white text-[10px] font-black flex items-center justify-center shadow-xs animate-bounce">${unreadChatCount}</span>` : ''}
-                  <div class="w-12 h-12 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center">
-                    <i data-lucide="messages-square" class="w-6 h-6"></i>
-                  </div>
-                  <span class="text-xs font-extrabold text-slate-800 leading-snug">Konsultasi Orang Tua & Guru</span>
-                </button>
+              <button onclick="openSubView('aturan')" class="w-9 h-9 rounded-xl bg-slate-50 hover:bg-[#E3F2FD] text-slate-600 hover:text-[#1E88E5] flex items-center justify-center transition" title="Aturan Gadget Keluarga">
+                <i data-lucide="shield-check" class="w-5 h-5"></i>
+              </button>
             </div>
 
             <div class="mt-2">
               <h2 class="text-xl font-black text-slate-900">Selamat Datang, Ayah & Bunda! 👋</h2>
-              <p class="text-xs text-slate-500 mt-0.5">Mari dampingi Ananda ${p.childName} bermain & belajar dengan sehat.</p>
+              <p class="text-xs text-slate-500 mt-0.5">Mari dampingi ${p.childName} bermain & belajar dengan sehat.</p>
             </div>
 
             <!-- Quick Parental Control Summary Card (Sinkron dari Jurnal Monitoring) -->
@@ -1093,7 +1096,8 @@
                   <span class="text-xs font-extrabold text-slate-800 leading-snug">Jurnal Monitoring</span>
                 </button>
 
-                <button onclick="openSubView('konsultasi')" class="bg-white p-3.5 rounded-2xl shadow-xs border border-slate-100 flex flex-col items-center text-center gap-2 hover:border-teal-400/40 active:scale-95 transition">
+                <button onclick="openSubView('konsultasi')" class="relative bg-white p-3.5 rounded-2xl shadow-xs border border-slate-100 flex flex-col items-center text-center gap-2 hover:border-teal-400/40 active:scale-95 transition">
+                  ${unreadChatCount > 0 ? `<span class="absolute top-2.5 right-2.5 min-w-[20px] h-5 px-1.5 rounded-full bg-rose-500 text-white text-[10px] font-black flex items-center justify-center shadow-xs animate-bounce">${unreadChatCount}</span>` : ''}
                   <div class="w-12 h-12 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center">
                     <i data-lucide="messages-square" class="w-6 h-6"></i>
                   </div>
@@ -1620,7 +1624,7 @@
                     <span class="text-[10px] font-bold text-slate-400">PDF</span>
                   </div>
                   <h3 class="text-xs font-black text-slate-800 leading-snug">Klik untuk buka modul lengkap</h3>
-                  <p class="text-[11px] font-medium text-slate-500 mt-0.5">Panduan lengkap lengkap pengasuhan digital (TK Bina Bangsa 2)</p>
+                  <p class="text-[11px] font-medium text-slate-500 mt-0.5">Panduan lengkap pengasuhan digital (TK Bina Bangsa 2)</p>
                 </div>
               </div>
               <div class="w-8 h-8 rounded-full bg-white text-[#1E88E5] flex items-center justify-center shadow-2xs shrink-0">
@@ -1644,9 +1648,7 @@
     }
 
     function openModulPdf() {
-      // Nanti jika file PDF sudah diunggah ke GitHub (misal: modul-edukasi.pdf), hapus tanda // di baris bawah:
-      window.open('./modul-edukasi.pdf', '_blank');
-      showToast('Modul lengkap segera hadir.');
+      window.open('./modul_edukasi.pdf', '_blank');
     }
 
     function openModulModal(id) {
@@ -1916,7 +1918,7 @@
 
             <!-- Input Chat -->
             <div class="pt-2 flex gap-2">
-              <input id="chat-input" type="text" placeholder="Tulis pertanyaan untuk Ibu Guru..." class="flex-1 bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-teal-500" />
+              <input id="chat-input" type="text" placeholder="Tulis pertanyaan untuk Ibu Guru..." onkeydown="if(event.key==='Enter') sendChatMessage()" class="flex-1 bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-teal-500" />
               <button onclick="sendChatMessage()" class="bg-teal-600 hover:bg-teal-700 text-white px-4 rounded-xl flex items-center justify-center transition">
                 <i data-lucide="send" class="w-4 h-4"></i>
               </button>
@@ -1926,13 +1928,16 @@
       `;
     }
 
-    function openWhatsAppGuru() {
+    async function openWhatsAppGuru() {
+      if (!guruConfig.wa) {
+        await loadGuruConfig();
+      }
       if (!guruConfig.wa) {
         showToast('Nomor WhatsApp Ibu Guru belum diatur oleh Admin.');
         return;
       }
       const pesan = encodeURIComponent(`Assalamu'alaikum ${guruConfig.nama}, saya ${currentOrtuName} (orang tua dari ${appState.parental.childName}) ingin berkonsultasi mengenai pendampingan gadget.`);
-      window.open(`https://wa.me/${guruConfig.wa}?text=${pesan}`, '_blank');
+      window.location.href = `https://wa.me/${guruConfig.wa}?text=${pesan}`;
     }
 
     async function sendChatMessage() {
@@ -2054,30 +2059,52 @@
       showToast(`${app.name}: ${app.status}`);
       render();
     }
-  // ==========================================
-    // 4. HANDLER TOMBOL BACK HP (NATIVE-LIKE UX)
+    // ==========================================
+    // 4. HANDLER TOMBOL BACK & SWIPE BACK HP (NATIVE-LIKE UX)
     // ==========================================
     let isExitModalOpen = false;
     let isExitingApp = false;
+    let hasUserGestureGuard = false;
 
-    function ensureBackGuard() {
+    function ensureBackGuard(forcePush = false) {
       if (isExitingApp || isExitModalOpen) return;
-      if (!window.history.state || window.history.state.pwaGuard !== 'app') {
-        window.history.pushState({ pwaGuard: 'app' }, '');
+      const state = window.history.state;
+      // Hanya pushState setelah interaksi pengguna agar tidak di-skip oleh Chrome Android
+      if (forcePush || !state || state.pwaGuard !== 'app' || !hasUserGestureGuard) {
+        if (state && state.pwaGuard === 'app' && !hasUserGestureGuard) {
+          // Ganti entri non-gestur dengan entri baru yang sah
+          window.history.pushState({ pwaGuard: 'app', activated: true }, '');
+        } else if (!state || state.pwaGuard !== 'app') {
+          window.history.pushState({ pwaGuard: 'app', activated: true }, '');
+        }
+        hasUserGestureGuard = true;
       }
     }
 
     function initHardwareBackHandler() {
+      // Set posisi dasar sebagai 'root' tanpa pushState dini (agar tidak terkena Chrome History Intervention)
       if (!window.history.state || !window.history.state.pwaGuard) {
         window.history.replaceState({ pwaGuard: 'root' }, '');
-        window.history.pushState({ pwaGuard: 'app' }, '');
       }
 
-      // Pastikan guard aktif setelah sentuhan pertama (aturan browser Chrome Android)
-      document.addEventListener('pointerdown', ensureBackGuard, { passive: true });
+      // Begitu pengguna menyentuh/mengklik layar pertama kali, pasang entri 'app' yang valid
+      const activateGuard = () => {
+        if (!isExitingApp && !isExitModalOpen) {
+          ensureBackGuard();
+        }
+      };
+      document.addEventListener('pointerdown', activateGuard, { passive: true });
+      document.addEventListener('click', activateGuard, { passive: true });
+      document.addEventListener('touchend', activateGuard, { passive: true });
 
       window.addEventListener('popstate', () => {
         if (isExitingApp) return;
+
+        // Jika pop-up keluar sudah terbuka lalu pengguna menekan Back lagi -> langsung keluar
+        if (isExitModalOpen) {
+          confirmExitApp();
+          return;
+        }
 
         // 1. Jika pop-up artikel/modal biasa sedang terbuka (selain modal login), tutup modalnya dulu
         const modalOverlay = document.getElementById('modal-overlay');
@@ -2086,7 +2113,8 @@
 
         if (isModalOpen && !isLoginModal) {
           closeModal();
-          ensureBackGuard();
+          hasUserGestureGuard = false;
+          window.history.pushState({ pwaGuard: 'app', activated: false }, '');
           return;
         }
 
@@ -2094,15 +2122,22 @@
         if (appState.activeSubView) {
           if (typeof playingVideoId !== 'undefined') playingVideoId = null;
           if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-          goBack();
-          ensureBackGuard();
+          appState.activeSubView = null;
+          render();
+          document.getElementById('main-content').scrollTop = 0;
+          hasUserGestureGuard = false;
+          window.history.pushState({ pwaGuard: 'app', activated: false }, '');
           return;
         }
 
         // 3. Jika sedang di tab selain Beranda (Aktivitas, Jurnal, Profil), kembali ke Beranda
         if (appState.activeTab !== 'beranda') {
-          switchTab('beranda');
-          ensureBackGuard();
+          appState.activeTab = 'beranda';
+          appState.activeSubView = null;
+          render();
+          document.getElementById('main-content').scrollTop = 0;
+          hasUserGestureGuard = false;
+          window.history.pushState({ pwaGuard: 'app', activated: false }, '');
           return;
         }
 
@@ -2124,7 +2159,9 @@
       isExitModalOpen = false;
       const el = document.getElementById('exit-confirm-modal');
       if (el) el.classList.add('hidden');
-      ensureBackGuard();
+      // Klik tombol "Tetap di Sini" adalah user gesture sah -> pasang kembali guard 'app'
+      hasUserGestureGuard = false;
+      ensureBackGuard(true);
     }
 
     function confirmExitApp() {
