@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pengasuhan-digital-v5';
+const CACHE_NAME = 'pengasuhan-digital-v6';
 
 // File inti wajib agar aplikasi langsung terbuka offline
 const CORE_ASSETS = [
@@ -22,7 +22,13 @@ const CONTENT_ASSETS = [
   './flashcard-8-depan.jpg',  './flashcard-8-belakang.jpg',
   './flashcard-9-depan.jpg',  './flashcard-9-belakang.jpg',
   './flashcard-10-depan.jpg', './flashcard-10-belakang.jpg',
-  './flashcard-11-depan.jpg', './flashcard-11-belakang.jpg'
+  './flashcard-11-depan.jpg', './flashcard-11-belakang.jpg',
+  './ilustrasi-kognitif.jpg',
+  './ilustrasi-bahasa.jpg',
+  './ilustrasi-motorik.jpg',
+  './ilustrasi-seni.jpg',
+  './ilustrasi-sosial.jpg',
+  './ilustrasi-harian.jpg'
 ];
 
 // Tahap Install: Simpan file inti & aset konten ke cache v2
