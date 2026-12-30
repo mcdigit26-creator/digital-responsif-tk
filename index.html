@@ -2166,7 +2166,7 @@
                 <input id="cv-url" type="url" value="${editingVid ? editingVid.url.replace(/"/g, '&quot;') : ''}" placeholder="Tempel link YouTube (youtu.be/... atau youtube.com/...)" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#1E88E5]" />
                 <div class="flex gap-2">
                   <select id="cv-cat" class="flex-1 bg-white border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#1E88E5]">
-                    ${['Lagu Anak', 'Edukasi TK', 'Dongeng', 'Mengaji / Doa', 'Bahasa Inggris'].map(cat => `
+                    ${['Video Edukasi Anak', 'Lagu Anak', 'Edukasi TK', 'Dongeng', 'Mengaji / Doa', 'Bahasa Inggris', 'Kartun / Animasi', 'Sains & Alam', 'Lainnya'].map(cat => `
                       <option value="${cat}" ${editingVid && editingVid.kategori === cat ? 'selected' : ''}>${cat}</option>
                     `).join('')}
                   </select>
