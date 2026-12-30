@@ -1169,7 +1169,16 @@
     function render() {
       updateBottomNav();
       const main = document.getElementById('main-content');
+      const bottomNav = document.getElementById('bottom-nav');
+      const isChatView = appState.activeSubView === 'konsultasi';
 
+      if (isChatView) {
+        if (bottomNav) bottomNav.classList.add('hidden');
+          main.className = 'flex-1 min-h-0 overflow-hidden pb-0 flex flex-col relative';
+      } else {
+        if (bottomNav) bottomNav.classList.remove('hidden');
+          main.className = 'flex-1 overflow-y-auto no-scrollbar pb-24 relative';
+      }
       if (appState.activeSubView) {
         switch (appState.activeSubView) {
           case 'modul': main.innerHTML = renderModulView(); break;
@@ -2079,8 +2088,9 @@
     // ---------- SUB-VIEW: KONSULTASI ----------
     function renderKonsultasiView() {
       return `
-        <div class="animate-fade-in flex flex-col h-full">
-          <div class="bg-teal-600 text-white px-4 py-3.5 flex items-center justify-between sticky top-0 z-20">
+        <div class="animate-fade-in flex flex-col h-full flex-1 min-h-0 bg-[#F8FBFF]">
+          <!-- Header (Tetap di atas) -->
+          <div class="shrink-0 bg-teal-600 text-white px-4 py-3.5 flex items-center justify-between z-20 shadow-xs">
             <div class="flex items-center gap-3">
               <button onclick="goBack()" class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center"><i data-lucide="arrow-left" class="w-5 h-5"></i></button>
               <div>
@@ -2093,8 +2103,8 @@
             </button>
           </div>
 
-          <div class="px-4 pt-4 space-y-3 pb-4">
-            <!-- Notifikasi Respon Cepat via WhatsApp -->
+          <!-- Notifikasi Respon Cepat via WhatsApp (Tetap di bawah header) -->
+          <div class="shrink-0 px-4 pt-3 pb-2">
             <div class="bg-[#FFF8E1] border border-amber-200/80 p-3 rounded-2xl flex items-center justify-between gap-2.5 shadow-2xs">
               <div class="flex items-start gap-2">
                 <i data-lucide="info" class="w-4 h-4 text-amber-700 shrink-0 mt-0.5"></i>
@@ -2106,6 +2116,10 @@
                 <i data-lucide="message-circle" class="w-3 h-3"></i> Via WA
               </button>
             </div>
+          </div>
+
+          <!-- Area Gelembung Chat (Hanya bagian ini yang scroll) -->
+          <div id="chat-messages-box" class="flex-1 min-h-0 overflow-y-auto no-scrollbar px-4 py-3 space-y-3">
             ${appState.chatMessages.map(msg => `
               <div class="flex flex-col ${msg.sender === 'ortu' ? 'items-end' : 'items-start'}">
                 <div class="max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed shadow-xs ${msg.sender === 'ortu' ? 'bg-[#1E88E5] text-white rounded-br-sm' : 'bg-white text-slate-700 border border-slate-100 rounded-bl-sm'}">
@@ -2114,14 +2128,14 @@
                 <span class="text-[10px] text-slate-400 mt-1 px-1">${msg.time}</span>
               </div>
             `).join('')}
+          </div>
 
-            <!-- Input Chat -->
-            <div class="pt-2 flex gap-2">
-              <input id="chat-input" type="text" placeholder="Tulis pertanyaan untuk Ibu Guru..." onkeydown="if(event.key==='Enter') sendChatMessage()" class="flex-1 bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-teal-500" />
-              <button onclick="sendChatMessage()" class="bg-teal-600 hover:bg-teal-700 text-white px-4 rounded-xl flex items-center justify-center transition">
-                <i data-lucide="send" class="w-4 h-4"></i>
-              </button>
-            </div>
+          <!-- Input Chat (Menempel mati di bawah layar) -->
+          <div class="shrink-0 bg-white border-t border-slate-200/80 px-4 py-3 flex gap-2 shadow-[0_-4px_12px_rgba(0,0,0,0.03)]">
+            <input id="chat-input" type="text" placeholder="Tulis pertanyaan untuk Ibu Guru..." onkeydown="if(event.key==='Enter') sendChatMessage()" class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-teal-500" />
+            <button onclick="sendChatMessage()" class="bg-teal-600 hover:bg-teal-700 text-white px-4 rounded-xl flex items-center justify-center shrink-0 transition">
+              <i data-lucide="send" class="w-4 h-4"></i>
+            </button>
           </div>
         </div>
       `;
