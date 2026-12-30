@@ -13,9 +13,38 @@
   <style>
     body { font-family: 'Nunito', sans-serif; user-select: none; -webkit-user-select: none; }
     #draw-canvas { touch-action: none; }
+    @keyframes popDown {
+      from { opacity: 0; transform: translate(-50%, -18px) scale(0.96); }
+      to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+    }
+    .animate-pop-down { animation: popDown 0.28s ease-out forwards; }
   </style>
 </head>
 <body class="bg-sky-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- BANNER NOTIFIKASI PESAN DARI AYAH/BUNDA (Z-60, TERLIHAT BAHKAN SAAT LAYAR TERKUNCI) -->
+  <div id="anak-notif-banner" onclick="bukaChatDariBanner()" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-[60] w-[92%] max-w-md bg-white border-4 border-pink-400 rounded-3xl shadow-2xl p-4 cursor-pointer animate-pop-down">
+    <div class="flex items-start gap-3">
+      <div class="w-12 h-12 rounded-2xl bg-pink-100 text-pink-600 flex items-center justify-center text-2xl shrink-0">💌</div>
+      <div class="flex-1 min-w-0">
+        <div class="flex items-center justify-between gap-2">
+          <span id="anak-banner-sender" class="text-xs font-black text-pink-600 uppercase tracking-wide">Pesan dari Bunda</span>
+          <button onclick="event.stopPropagation(); tutupBannerAnak();" class="text-slate-400 hover:text-slate-600 p-0.5">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <p id="anak-banner-text" class="text-sm font-black text-slate-800 mt-0.5 leading-snug"></p>
+        <div class="flex items-center gap-2 mt-2">
+          <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-pink-500 text-white text-[10px] font-black">
+            Balas Pesan &rarr;
+          </span>
+          <button onclick="event.stopPropagation(); bacakanBannerLagi();" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-sky-100 text-[#1E88E5] text-[10px] font-black">
+            <i data-lucide="volume-2" class="w-3 h-3"></i> Dengar Lagi
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- LAYAR PAIRING (OTOMATIS ADAPTIF HP & TABLET) -->
   <div id="pairing-screen" class="hidden fixed inset-0 bg-gradient-to-b from-[#1E88E5] to-sky-400 z-40 flex items-center justify-center p-5 md:p-8 overflow-y-auto">
@@ -26,7 +55,7 @@
       <h1 class="text-xl md:text-2xl font-black text-slate-900">Hubungkan Perangkat Anak</h1>
       <p class="text-xs md:text-sm text-slate-500 mt-1 mb-4">Scan <strong>QR Code</strong> atau masukkan <strong>Kode Keluarga</strong> dari aplikasi Orang Tua untuk mengaktifkan Mode Anak di HP atau Tablet.</p>
 
-      <!-- Area Scanner QR (Muncul saat tombol Scan diklik) -->
+      <!-- Area Scanner QR -->
       <div id="anak-qr-scanner-box" class="hidden mb-4 bg-slate-50 border border-slate-200 rounded-2xl p-3">
         <div id="anak-qr-reader" class="w-full rounded-xl overflow-hidden bg-slate-900 min-h-[210px] md:min-h-[260px]"></div>
         <p id="anak-qr-status" class="text-[11px] md:text-xs font-bold text-slate-500 mt-2">Arahkan kamera ke QR Code dari HP Orang Tua...</p>
@@ -53,16 +82,15 @@
       <p id="pairing-error" class="hidden text-xs font-bold text-rose-500 mt-3"></p>
 
       <a href="./index.html" class="inline-block mt-4 text-[11px] md:text-xs font-bold text-slate-400 hover:text-[#1E88E5]">
-        ← Kembali ke Halaman Masuk Utama
+        &larr; Kembali ke Halaman Masuk Utama
       </a>
     </div>
   </div>
 
   <!-- MODAL FULLSCREEN 3 GAME EDUKASI BUILT-IN (ADAPTIF HP & TABLET) -->
   <div id="builtin-game-modal" class="hidden fixed inset-0 bg-sky-50 z-40 flex flex-col">
-    <!-- Bar Atas Game -->
     <div class="bg-white px-3 md:px-6 py-2.5 md:py-3.5 border-b border-sky-100 shadow-xs shrink-0">
-      <div class="max-w-md landscape:max-w-5xl sm:max-w-4xl lg:max-w-5xl mx-auto flex items-center justify-between">
+      <div class="max-w-md md:max-w-4xl lg:max-w-5xl mx-auto flex items-center justify-between">
         <button onclick="tutupBuiltinGame()" class="px-3 md:px-4 py-1.5 md:py-2 rounded-xl bg-rose-50 text-rose-600 font-extrabold text-xs md:text-sm flex items-center gap-1.5 active:scale-95">
           <i data-lucide="arrow-left" class="w-4 h-4"></i> Keluar
         </button>
@@ -74,7 +102,7 @@
       </div>
     </div>
 
-    <!-- Kontainer Game 1: Cocokkan Kartu (Memory Match) -->
+    <!-- Game 1: Cocokkan Kartu -->
     <div id="game-view-memory" class="hidden flex-1 overflow-y-auto p-4 md:p-6 max-w-md md:max-w-2xl w-full mx-auto flex flex-col justify-center">
       <div class="flex items-center justify-between mb-3 md:mb-4 bg-white p-3 md:p-4 rounded-2xl border border-sky-100 shadow-xs">
         <span class="text-xs md:text-base font-extrabold text-slate-600">Cari pasangan gambar yang sama!</span>
@@ -89,7 +117,7 @@
       </div>
     </div>
 
-    <!-- Kontainer Game 2: Tebak Ceria Bersuara -->
+    <!-- Game 2: Tebak Ceria Bersuara -->
     <div id="game-view-tebak" class="hidden flex-1 overflow-y-auto p-4 md:p-6 max-w-md md:max-w-2xl w-full mx-auto flex flex-col justify-center">
       <div class="bg-white rounded-3xl p-5 md:p-8 border border-sky-100 shadow-xs text-center space-y-4 md:space-y-5">
         <div class="flex items-center justify-between">
@@ -106,17 +134,13 @@
       </div>
     </div>
 
-    <!-- Kontainer Game 3: Papan Gambar & Corat-Coret Ceria (Lega di Tablet) -->
-    <div id="game-view-gambar" class="hidden flex-1 flex flex-col p-3 sm:p-5 max-w-md landscape:max-w-5xl sm:max-w-4xl lg:max-w-5xl w-full mx-auto gap-2.5 sm:gap-3.5 overflow-hidden">
-      <!-- Kanvas -->
+    <!-- Game 3: Papan Gambar Ceria -->
+    <div id="game-view-gambar" class="hidden flex-1 flex flex-col p-3 md:p-5 max-w-md md:max-w-4xl lg:max-w-5xl w-full mx-auto gap-2.5 md:gap-3.5 overflow-hidden">
       <div class="flex-1 bg-white rounded-2xl md:rounded-3xl border-2 border-sky-200 shadow-xs overflow-hidden relative">
         <canvas id="draw-canvas" class="w-full h-full block"></canvas>
       </div>
-      <!-- Toolbar Warna & Stempel -->
       <div class="bg-white rounded-2xl p-3 md:p-4 border border-sky-100 shadow-xs space-y-2.5 md:space-y-0 md:flex md:items-center md:justify-between md:gap-4 shrink-0">
-        <!-- Pilihan Warna -->
         <div class="flex items-center justify-between md:justify-start gap-1.5 md:gap-2.5" id="draw-colors"></div>
-        <!-- Pilihan Stempel + Ukuran + Hapus -->
         <div class="flex items-center justify-between md:justify-end gap-2 pt-1.5 md:pt-0 border-t md:border-t-0 border-slate-100">
           <div class="flex items-center gap-1 md:gap-1.5" id="draw-stamps"></div>
           <div class="flex items-center gap-1.5">
@@ -139,7 +163,7 @@
     </div>
     <h1 id="lock-title" class="text-2xl md:text-4xl font-black mb-2 md:mb-3">Waktu Gadget Selesai!</h1>
     <p id="lock-subtitle" class="text-sm md:text-base font-semibold text-white/90 max-w-xs md:max-w-md leading-relaxed mb-6">
-      Hebat sekali hari ini! Sekarang waktunya istirahat dari layar. Yuk ajak Ayah & Bunda bermain aktivitas seru tanpa gadget!
+      Hebat sekali hari ini! Sekarang waktunya istirahat dari layar. Yuk ajak Ayah &amp; Bunda bermain aktivitas seru tanpa gadget!
     </p>
     <div class="bg-white/15 backdrop-blur-sm rounded-2xl px-5 py-3 md:px-6 md:py-3.5 text-xs md:text-sm font-bold border border-white/25">
       Menunggu izin buka kunci / tambah waktu dari HP Orang Tua...
@@ -148,13 +172,13 @@
 
   <!-- HEADER MODE ANAK (OTOMATIS MELEBAR DI TABLET) -->
   <header class="bg-white px-4 md:px-6 lg:px-8 py-3 md:py-3.5 shadow-xs border-b border-sky-100 sticky top-0 z-20">
-    <div class="max-w-md landscape:max-w-5xl sm:max-w-3xl lg:max-w-5xl mx-auto flex items-center justify-between">
+    <div class="max-w-md md:max-w-3xl lg:max-w-5xl mx-auto flex items-center justify-between">
       <div class="flex items-center gap-2.5 md:gap-3.5">
         <div class="w-10 h-10 md:w-12 md:h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center font-black text-lg md:text-2xl">🌟</div>
         <div>
           <div class="flex items-center gap-1.5">
             <p class="text-[10px] md:text-xs font-extrabold text-sky-600 uppercase tracking-wider">Mode Anak Aman</p>
-            <span id="device-ratio-badge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[9px] font-extrabold">
+            <span id="device-ratio-badge" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[9px] font-extrabold">
               <span id="device-ratio-text">HP</span>
             </span>
           </div>
@@ -169,11 +193,11 @@
   </header>
 
   <!-- KONTEN UTAMA (ADAPTIF HP -> TABLET PORTRAIT -> TABLET LANDSCAPE) -->
-  <main class="flex-1 max-w-md landscape:max-w-5xl sm:max-w-3xl lg:max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-5 space-y-3 sm:space-y-5">
-    <!-- Bar Sisa Waktu + Tab Switcher (Menumpuk di HP, Berdampingan di Tablet) -->
-    <div class="grid grid-cols-1 landscape:grid-cols-12 sm:grid-cols-12 gap-3 sm:gap-4 items-stretch">
+  <main class="flex-1 max-w-md md:max-w-3xl lg:max-w-5xl w-full mx-auto px-4 md:px-6 lg:px-8 py-4 md:py-6 space-y-4 md:space-y-5">
+    <!-- Bar Sisa Waktu + Tab Switcher 3 Menu -->
+    <div class="grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-4 items-stretch">
       <!-- Bar Sisa Waktu -->
-      <div class="landscape:col-span-7 sm:col-span-7 bg-white rounded-2xl p-3.5 sm:p-4 border border-sky-100 shadow-xs flex flex-col justify-center">
+      <div class="md:col-span-5 bg-white rounded-2xl p-3.5 md:p-4 border border-sky-100 shadow-xs flex flex-col justify-center">
         <div class="flex items-center justify-between text-xs md:text-sm font-bold mb-2">
           <span class="text-slate-500">Kuota Hari Ini</span>
           <span id="quota-text" class="text-[#1E88E5] font-extrabold">0 / 60 menit</span>
@@ -183,21 +207,24 @@
         </div>
       </div>
 
-      <!-- Tab Switcher: Tontonan vs Game -->
-      <div class="landscape:col-span-5 sm:col-span-5 grid grid-cols-2 gap-2 bg-white p-1.5 sm:p-2 rounded-2xl border border-sky-100 shadow-xs items-center">
-        <button id="tab-video" onclick="pilihTab('video')" class="h-full py-2.5 md:py-3 rounded-xl text-xs md:text-sm font-black flex items-center justify-center gap-1.5 bg-[#1E88E5] text-white shadow-xs transition">
-          <i data-lucide="play-circle" class="w-4 h-4 md:w-5 md:h-5"></i> Tontonan Aman
+      <!-- Tab Switcher: Tontonan vs Game vs Pesan Bunda -->
+      <div class="md:col-span-7 grid grid-cols-3 gap-1.5 md:gap-2 bg-white p-1.5 md:p-2 rounded-2xl border border-sky-100 shadow-xs items-center">
+        <button id="tab-video" onclick="pilihTab('video')" class="h-full py-2.5 md:py-3 px-2 rounded-xl text-[11px] md:text-sm font-black flex items-center justify-center gap-1 md:gap-1.5 bg-[#1E88E5] text-white shadow-xs transition">
+          <i data-lucide="play-circle" class="w-4 h-4 md:w-5 md:h-5 shrink-0"></i> <span class="truncate">Tontonan</span>
         </button>
-        <button id="tab-game" onclick="pilihTab('game')" class="h-full py-2.5 md:py-3 rounded-xl text-xs md:text-sm font-black flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-50 transition">
-          <i data-lucide="gamepad-2" class="w-4 h-4 md:w-5 md:h-5"></i> Main Game
+        <button id="tab-game" onclick="pilihTab('game')" class="h-full py-2.5 md:py-3 px-2 rounded-xl text-[11px] md:text-sm font-black flex items-center justify-center gap-1 md:gap-1.5 text-slate-600 hover:bg-slate-50 transition">
+          <i data-lucide="gamepad-2" class="w-4 h-4 md:w-5 md:h-5 shrink-0"></i> <span class="truncate">Game</span>
+        </button>
+        <button id="tab-chat" onclick="pilihTab('chat')" class="relative h-full py-2.5 md:py-3 px-2 rounded-xl text-[11px] md:text-sm font-black flex items-center justify-center gap-1 md:gap-1.5 text-slate-600 hover:bg-slate-50 transition">
+          <i data-lucide="message-circle-heart" class="w-4 h-4 md:w-5 md:h-5 shrink-0"></i> <span class="truncate">Pesan Bunda</span>
+          <span id="anak-chat-badge" class="hidden absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-rose-500 text-white text-[10px] font-black flex items-center justify-center shadow-md ring-2 ring-white animate-pulse">0</span>
         </button>
       </div>
     </div>
 
-    <!-- SECTION VIDEO (OTOMATIS GRID 2-3 KOLOM DI TABLET, ATAU THEATER MODE SAAT DIPUTAR) -->
+    <!-- SECTION 1: VIDEO -->
     <div id="section-video" class="space-y-3 md:space-y-4">
       <div id="video-layout-grid" class="grid grid-cols-1 gap-4">
-        <!-- Pemutar Video Aktif -->
         <div id="video-player-wrapper" class="hidden space-y-2">
           <div class="bg-black rounded-2xl md:rounded-3xl overflow-hidden shadow-md aspect-video">
             <iframe id="yt-iframe" class="w-full h-full" src="" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
@@ -209,19 +236,64 @@
             </button>
           </div>
         </div>
-
-        <!-- Daftar Video -->
-        <div id="video-list" class="grid grid-cols-1 landscape:grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4"></div>
+        <div id="video-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4"></div>
       </div>
     </div>
 
-    <!-- SECTION 3 GAME BUILT-IN (1 KOLOM DI HP, 3 KOLOM DI TABLET) -->
+    <!-- SECTION 2: 3 GAME BUILT-IN -->
     <div id="section-game" class="hidden space-y-3">
-      <div id="game-list" class="grid grid-cols-1 landscape:grid-cols-3 sm:grid-cols-3 gap-3 sm:gap-4"></div>
+      <div id="game-list" class="grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-4"></div>
+    </div>
+
+    <!-- SECTION 3: PESAN BUNDA (OBROLAN ANAK & ORANG TUA — STIKER + TEKS + BACA SUARA) -->
+    <div id="section-chat" class="hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        <!-- Area Riwayat Pesan -->
+        <div class="lg:col-span-7 bg-white rounded-3xl border border-pink-100 shadow-xs flex flex-col overflow-hidden h-[360px] md:h-[440px]">
+          <div class="bg-gradient-to-r from-pink-500 to-rose-400 text-white px-4 py-3 flex items-center justify-between shrink-0">
+            <div class="flex items-center gap-2">
+              <span class="text-xl">💌</span>
+              <div>
+                <h3 class="text-sm font-black leading-tight">Pesan Ceria</h3>
+                <p id="chat-ortu-subtitle" class="text-[10px] text-pink-100 font-bold">Obrolan hangat dengan Ayah &amp; Bunda</p>
+              </div>
+            </div>
+            <button onclick="toggleAutoSpeak()" id="btn-auto-speak" class="px-2.5 py-1 rounded-full bg-white/20 hover:bg-white/30 text-[10px] font-black flex items-center gap-1 transition">
+              <i data-lucide="volume-2" class="w-3.5 h-3.5"></i> <span id="auto-speak-label">Suara: ON</span>
+            </button>
+          </div>
+
+          <div id="anak-chat-messages" class="flex-1 min-h-0 overflow-y-auto p-3.5 space-y-3 bg-pink-50/30">
+            <p class="text-xs text-slate-400 text-center mt-10 font-bold">Belum ada pesan. Yuk kirim stiker sayang ke Bunda! 💕</p>
+          </div>
+
+          <!-- Kolom Ketik Opsional -->
+          <div class="p-2.5 bg-white border-t border-pink-100 flex items-center gap-2 shrink-0">
+            <input id="anak-chat-input" type="text" placeholder="Atau tulis pesan singkat..." onkeydown="if(event.key==='Enter') kirimPesanTeksAnak()" class="flex-1 bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2.5 text-xs md:text-sm font-bold focus:outline-none focus:ring-2 focus:ring-pink-400" />
+            <button onclick="kirimPesanTeksAnak()" class="bg-pink-500 hover:bg-pink-600 text-white px-4 py-2.5 rounded-2xl font-black text-xs flex items-center gap-1 active:scale-95 transition shrink-0">
+              <i data-lucide="send" class="w-4 h-4"></i> Kirim
+            </button>
+          </div>
+        </div>
+
+        <!-- Tombol Stiker Cepat 1-Sentuh untuk Anak TK -->
+        <div class="lg:col-span-5 bg-white rounded-3xl border border-sky-100 shadow-xs p-4 flex flex-col justify-between">
+          <div>
+            <h3 class="text-xs md:text-sm font-black text-slate-800 flex items-center gap-1.5 mb-1">
+              <span>✨</span> Sentuh Gambar untuk Kirim Pesan
+            </h3>
+            <p class="text-[11px] text-slate-500 font-semibold mb-3">Tidak perlu mengetik, cukup ketuk tombol besar di bawah ini:</p>
+            <div id="anak-sticker-grid" class="grid grid-cols-2 gap-2.5"></div>
+          </div>
+          <p class="text-[10px] text-slate-400 font-bold text-center mt-3">
+            Tip: Sentuh tombol 🔊 di pesan Bunda untuk mendengarkan suaranya lagi.
+          </p>
+        </div>
+      </div>
     </div>
 
     <!-- Tips App Pinning -->
-    <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 sm:p-4 text-xs text-amber-900 flex flex-col landscape:flex-row sm:flex-row landscape:items-center sm:items-center justify-between gap-2.5">
+    <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 md:p-4 text-xs text-amber-900 flex flex-col md:flex-row md:items-center md:justify-between gap-2.5">
       <div>
         <p class="font-extrabold flex items-center gap-1.5 mb-1">
           <i data-lucide="shield-check" class="w-4 h-4 text-amber-600"></i> Tips Kunci Layar untuk Orang Tua
@@ -247,13 +319,28 @@
       { key: 'gambar', title: 'Papan Gambar Ceria', desc: 'Menggambar bebas pakai warna & stempel lucu', emoji: '🎨', color: 'from-emerald-100 to-teal-100', badge: 'Kreativitas' }
     ];
 
+    const QUICK_STICKERS = [
+      { emoji: '❤️', label: 'Sayang Bunda!', text: 'Aku sayang Ayah dan Bunda!', bg: 'bg-rose-50 border-rose-200 text-rose-700 hover:bg-rose-100' },
+      { emoji: '🙋', label: 'Sini dong!', text: 'Bunda, ke sini sebentar dong', bg: 'bg-sky-50 border-sky-200 text-sky-700 hover:bg-sky-100' },
+      { emoji: '🍽️', label: 'Lapar / Haus', text: 'Aku lapar atau haus nih', bg: 'bg-amber-50 border-amber-200 text-amber-700 hover:bg-amber-100' },
+      { emoji: '✅', label: 'Sudah Selesai', text: 'Aku sudah selesai main gadget!', bg: 'bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100' },
+      { emoji: '⏰', label: 'Tambah Waktu', text: 'Boleh minta tambah waktu sebentar?', bg: 'bg-purple-50 border-purple-200 text-purple-700 hover:bg-purple-100' },
+      { emoji: '😊', label: 'Senang Sekali', text: 'Aku senang sekali belajar hari ini!', bg: 'bg-pink-50 border-pink-200 text-pink-700 hover:bg-pink-100' }
+    ];
+
     let keluargaData = null;
     let daftarKonten = [];
+    let obrolanList = [];
+    let activeTab = 'video';
     let activeBuiltinGame = null;
     let activeVideoId = null;
     let detikBerjalan = 0;
     let timerInterval = null;
     let realtimeChannel = null;
+    let autoSpeakEnabled = true;
+    let lastBannerMsg = '';
+    let bannerTimeout = null;
+    let unreadChatCount = 0;
 
     // State Scanner QR Mode Anak
     let anakQrScanner = null;
@@ -264,31 +351,52 @@
       return new Date(now - now.getTimezoneOffset() * 60000).toISOString().split('T')[0];
     }
 
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
     function updateDeviceRatioBadge() {
       const w = window.innerWidth;
       const h = window.innerHeight;
-      const isLandscape = w > h;
       const txt = document.getElementById('device-ratio-text');
       if (!txt) return;
-      if (w >= 1024) {
-        txt.textContent = 'Mode Tablet Lebar';
-      } else if (isLandscape) {
-        txt.textContent = h < 520 ? 'Mode HP Landscape' : 'Mode Tablet Landscape';
-      } else if (w >= 640) {
-        txt.textContent = 'Mode Tablet';
-      } else {
-        txt.textContent = 'Mode HP';
-      }
+      if (w >= 1024) txt.textContent = 'Mode Tablet Lebar';
+      else if (w >= 768) txt.textContent = w > h ? 'Mode Tablet Landscape' : 'Mode Tablet';
+      else txt.textContent = 'Mode HP';
     }
 
     function speakID(text) {
       try {
-        if (!('speechSynthesis' in window)) return;
+        if (!('speechSynthesis' in window) || !text) return;
         window.speechSynthesis.cancel();
         const u = new SpeechSynthesisUtterance(text);
         u.lang = 'id-ID';
         u.rate = 0.92;
         window.speechSynthesis.speak(u);
+      } catch (e) {}
+    }
+
+    function playChime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(784, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(1046, ctx.currentTime + 0.14);
+        gain.gain.setValueAtTime(0.12, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.28);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.28);
       } catch (e) {}
     }
 
@@ -343,16 +451,12 @@
       statusEl.className = 'text-[11px] md:text-xs font-bold text-slate-500 mt-2';
 
       try {
-        if (!anakQrScanner) {
-          anakQrScanner = new Html5Qrcode('anak-qr-reader');
-        }
+        if (!anakQrScanner) anakQrScanner = new Html5Qrcode('anak-qr-reader');
         isAnakQrScanning = true;
         await anakQrScanner.start(
           { facingMode: 'environment' },
           { fps: 10, qrbox: { width: 200, height: 200 } },
-          (decodedText) => {
-            handleQRAnakDecoded(decodedText);
-          },
+          (decodedText) => handleQRAnakDecoded(decodedText),
           () => {}
         );
         statusEl.textContent = 'Arahkan kamera ke QR Code dari HP Orang Tua...';
@@ -366,9 +470,7 @@
     async function tutupScannerQRAnak() {
       const box = document.getElementById('anak-qr-scanner-box');
       if (anakQrScanner && isAnakQrScanning) {
-        try {
-          await anakQrScanner.stop();
-        } catch (e) {}
+        try { await anakQrScanner.stop(); } catch (e) {}
       }
       isAnakQrScanning = false;
       if (anakQrScanner) {
@@ -393,9 +495,7 @@
         statusEl.className = 'text-[11px] md:text-xs font-bold text-[#1E88E5] mt-2';
       }
       try {
-        if (!anakQrScanner) {
-          anakQrScanner = new Html5Qrcode('anak-qr-reader');
-        }
+        if (!anakQrScanner) anakQrScanner = new Html5Qrcode('anak-qr-reader');
         const decodedText = await anakQrScanner.scanFile(file, true);
         await handleQRAnakDecoded(decodedText);
       } catch (err) {
@@ -423,20 +523,206 @@
       await prosesPairing();
     }
 
-    // ==================== KONTEN VIDEO & GAME ====================
+    // ==================== NAVIGASI 3 TAB ====================
     function pilihTab(tab) {
-      const isVid = tab === 'video';
-      document.getElementById('section-video').classList.toggle('hidden', !isVid);
-      document.getElementById('section-game').classList.toggle('hidden', isVid);
-      document.getElementById('tab-video').className = isVid
-        ? 'h-full py-2.5 md:py-3 rounded-xl text-xs md:text-sm font-black flex items-center justify-center gap-1.5 bg-[#1E88E5] text-white shadow-xs transition'
-        : 'h-full py-2.5 md:py-3 rounded-xl text-xs md:text-sm font-black flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-50 transition';
-      document.getElementById('tab-game').className = !isVid
-        ? 'h-full py-2.5 md:py-3 rounded-xl text-xs md:text-sm font-black flex items-center justify-center gap-1.5 bg-emerald-500 text-white shadow-xs transition'
-        : 'h-full py-2.5 md:py-3 rounded-xl text-xs md:text-sm font-black flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-50 transition';
-      if (!isVid) hentikanVideo();
+      activeTab = tab;
+      const sections = ['video', 'game', 'chat'];
+      const activeStyles = {
+        video: 'bg-[#1E88E5] text-white shadow-xs',
+        game: 'bg-emerald-500 text-white shadow-xs',
+        chat: 'bg-pink-500 text-white shadow-xs'
+      };
+      const baseCls = 'h-full py-2.5 md:py-3 px-2 rounded-xl text-[11px] md:text-sm font-black flex items-center justify-center gap-1 md:gap-1.5 transition';
+
+      sections.forEach(s => {
+        document.getElementById('section-' + s).classList.toggle('hidden', s !== tab);
+        const btn = document.getElementById('tab-' + s);
+        const rel = s === 'chat' ? 'relative ' : '';
+        btn.className = rel + baseCls + ' ' + (s === tab ? activeStyles[s] : 'text-slate-600 hover:bg-slate-50');
+      });
+
+      if (tab !== 'video') hentikanVideo();
+      if (tab === 'chat') {
+        tandaiPesanDibacaAnak();
+        scrollChatAnakKeBawah();
+      }
     }
 
+    // ==================== OBROLAN ANAK & ORANG TUA (OPSI A) ====================
+    function renderStickerButtons() {
+      const grid = document.getElementById('anak-sticker-grid');
+      if (!grid) return;
+      grid.innerHTML = QUICK_STICKERS.map((st, idx) => `
+        <button onclick="kirimStikerAnak(${idx})" class="p-3 rounded-2xl border-2 ${st.bg} flex flex-col items-center justify-center text-center gap-1 active:scale-95 transition shadow-2xs">
+          <span class="text-3xl md:text-4xl leading-none">${st.emoji}</span>
+          <span class="text-[11px] md:text-xs font-black leading-tight mt-1">${st.label}</span>
+        </button>
+      `).join('');
+    }
+
+    function toggleAutoSpeak() {
+      autoSpeakEnabled = !autoSpeakEnabled;
+      document.getElementById('auto-speak-label').textContent = autoSpeakEnabled ? 'Suara: ON' : 'Suara: OFF';
+      if (autoSpeakEnabled) speakID('Suara pembaca pesan dinyalakan.');
+    }
+
+    function updateAnakChatBadge() {
+      const badge = document.getElementById('anak-chat-badge');
+      if (!badge) return;
+      if (unreadChatCount > 0) {
+        badge.textContent = unreadChatCount > 99 ? '99+' : String(unreadChatCount);
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    function tampilkanBannerPesanOrtu(pesan) {
+      lastBannerMsg = pesan;
+      const namaOrtu = (keluargaData && keluargaData.nama_orang_tua) ? keluargaData.nama_orang_tua : 'Ayah & Bunda';
+      document.getElementById('anak-banner-sender').textContent = `Pesan dari ${namaOrtu}`;
+      document.getElementById('anak-banner-text').textContent = pesan;
+      document.getElementById('anak-notif-banner').classList.remove('hidden');
+      lucide.createIcons();
+      clearTimeout(bannerTimeout);
+      bannerTimeout = setTimeout(tutupBannerAnak, 9000);
+    }
+
+    function tutupBannerAnak() {
+      document.getElementById('anak-notif-banner').classList.add('hidden');
+    }
+
+    function bacakanBannerLagi() {
+      if (lastBannerMsg) speakID(lastBannerMsg);
+    }
+
+    function bukaChatDariBanner() {
+      tutupBannerAnak();
+      if (activeBuiltinGame) tutupBuiltinGame();
+      if (!isTerkunci()) pilihTab('chat');
+    }
+
+    async function muatObrolanKeluarga() {
+      if (!keluargaData) return;
+      const { data, error } = await db
+        .from('obrolan_keluarga')
+        .select('*')
+        .eq('keluarga_id', keluargaData.id)
+        .order('created_at', { ascending: true })
+        .limit(60);
+
+      if (error) return;
+      obrolanList = data || [];
+      unreadChatCount = obrolanList.filter(m => m.pengirim === 'ortu' && !m.dibaca_anak).length;
+      if (activeTab === 'chat' && unreadChatCount > 0) {
+        tandaiPesanDibacaAnak();
+      } else {
+        updateAnakChatBadge();
+      }
+      renderObrolanAnak();
+    }
+
+    async function tandaiPesanDibacaAnak() {
+      if (!keluargaData) return;
+      unreadChatCount = 0;
+      updateAnakChatBadge();
+      await db
+        .from('obrolan_keluarga')
+        .update({ dibaca_anak: true })
+        .eq('keluarga_id', keluargaData.id)
+        .eq('pengirim', 'ortu')
+        .eq('dibaca_anak', false);
+    }
+
+    function scrollChatAnakKeBawah() {
+      const box = document.getElementById('anak-chat-messages');
+      if (box) box.scrollTop = box.scrollHeight;
+    }
+
+    function renderObrolanAnak() {
+      const box = document.getElementById('anak-chat-messages');
+      if (!box) return;
+
+      const namaOrtu = (keluargaData && keluargaData.nama_orang_tua) ? keluargaData.nama_orang_tua : 'Ayah & Bunda';
+      const subEl = document.getElementById('chat-ortu-subtitle');
+      if (subEl) subEl.textContent = `Obrolan hangat dengan ${namaOrtu}`;
+
+      if (obrolanList.length === 0) {
+        box.innerHTML = `<div class="text-center py-8 px-4">
+          <p class="text-3xl mb-2">💌</p>
+          <p class="text-xs md:text-sm font-black text-slate-600">Belum ada pesan hari ini</p>
+          <p class="text-[11px] text-slate-400 font-semibold mt-1">Yuk sentuh salah satu stiker ceria untuk menyapa ${escapeHtml(namaOrtu)}!</p>
+        </div>`;
+        return;
+      }
+
+      box.innerHTML = obrolanList.map(m => {
+        const isAnak = m.pengirim === 'anak';
+        const jam = new Date(m.created_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+        const safeSpeak = String(m.pesan || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, ' ');
+        return `
+          <div class="flex flex-col ${isAnak ? 'items-end' : 'items-start'}">
+            <div class="max-w-[85%] rounded-2xl px-3.5 py-2.5 shadow-xs ${isAnak ? 'bg-[#1E88E5] text-white rounded-br-sm' : 'bg-white text-slate-800 border-2 border-pink-200 rounded-bl-sm'}">
+              ${m.stiker ? `<div class="text-2xl mb-0.5 leading-none">${escapeHtml(m.stiker)}</div>` : ''}
+              <p class="text-xs md:text-sm font-extrabold leading-snug">${escapeHtml(m.pesan)}</p>
+              ${!isAnak ? `
+                <button onclick="speakID('${safeSpeak}')" class="mt-2 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-pink-50 hover:bg-pink-100 text-pink-600 text-[10px] font-black active:scale-95 transition">
+                  <i data-lucide="volume-2" class="w-3 h-3"></i> Dengarkan Suara
+                </button>
+              ` : ''}
+            </div>
+            <span class="text-[10px] font-bold text-slate-400 mt-1 px-1">${isAnak ? 'Aku' : escapeHtml(namaOrtu)} &bull; ${jam}</span>
+          </div>
+        `;
+      }).join('');
+      lucide.createIcons();
+      scrollChatAnakKeBawah();
+    }
+
+    async function kirimStikerAnak(idx) {
+      const st = QUICK_STICKERS[idx];
+      if (!st || !keluargaData) return;
+      const { data, error } = await db.from('obrolan_keluarga').insert({
+        keluarga_id: keluargaData.id,
+        pengirim: 'anak',
+        stiker: st.emoji,
+        pesan: st.text,
+        dibaca_anak: true,
+        dibaca_ortu: false
+      }).select().single();
+
+      if (error) return;
+      if (data && !obrolanList.some(x => x.id === data.id)) {
+        obrolanList.push(data);
+        renderObrolanAnak();
+      }
+      playChime();
+      if (autoSpeakEnabled) speakID('Pesan terkirim!');
+    }
+
+    async function kirimPesanTeksAnak() {
+      const inp = document.getElementById('anak-chat-input');
+      const text = inp ? inp.value.trim() : '';
+      if (!text || !keluargaData) return;
+      inp.value = '';
+
+      const { data, error } = await db.from('obrolan_keluarga').insert({
+        keluarga_id: keluargaData.id,
+        pengirim: 'anak',
+        pesan: text,
+        dibaca_anak: true,
+        dibaca_ortu: false
+      }).select().single();
+
+      if (error) return;
+      if (data && !obrolanList.some(x => x.id === data.id)) {
+        obrolanList.push(data);
+        renderObrolanAnak();
+      }
+      playChime();
+    }
+
+    // ==================== KONTEN VIDEO & GAME ====================
     function applyVideoLayoutClasses() {
       const grid = document.getElementById('video-layout-grid');
       const playerWrap = document.getElementById('video-player-wrapper');
@@ -444,15 +730,13 @@
       if (!grid || !playerWrap || !list) return;
 
       if (activeVideoId) {
-        // Mode Theater di HP Landscape & Tablet (Pemutar di kiri, Playlist di kanan)
-        grid.className = 'grid grid-cols-1 landscape:grid-cols-12 lg:grid-cols-12 gap-4 items-start';
-        playerWrap.className = 'landscape:col-span-7 lg:col-span-7 xl:col-span-8 space-y-2';
-        list.className = 'landscape:col-span-5 lg:col-span-5 xl:col-span-4 grid grid-cols-1 gap-2.5 landscape:max-h-[300px] lg:max-h-[460px] landscape:overflow-y-auto lg:overflow-y-auto pr-1';
+        grid.className = 'grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-start';
+        playerWrap.className = 'lg:col-span-7 xl:col-span-8 space-y-2';
+        list.className = 'lg:col-span-5 xl:col-span-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 gap-2.5 lg:max-h-[460px] lg:overflow-y-auto lg:pr-1';
       } else {
-        // Mode Galeri Penuh (1 kolom HP Portrait, 2 kolom HP Landscape/Tablet, 3 kolom Layar Lebar)
         grid.className = 'grid grid-cols-1 gap-4';
         playerWrap.className = 'hidden space-y-2';
-        list.className = 'grid grid-cols-1 landscape:grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4';
+        list.className = 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4';
       }
     }
 
@@ -472,7 +756,6 @@
           const isCurrent = activeVideoId === ytId;
 
           if (isTheater) {
-            // Kartu Playlist Ringkas saat sedang menonton
             return `
               <div onclick="putarVideo('${ytId}', '${safeTitle}')" class="bg-white p-2.5 rounded-2xl border ${isCurrent ? 'border-[#1E88E5] ring-2 ring-sky-200 bg-sky-50/40' : 'border-slate-100'} shadow-xs flex items-center gap-3 cursor-pointer active:scale-[0.99] transition">
                 <div class="relative w-24 h-16 rounded-xl overflow-hidden bg-slate-200 shrink-0">
@@ -484,17 +767,16 @@
                   </div>
                 </div>
                 <div class="flex-1 min-w-0">
-                  <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-sky-100 text-sky-700">${v.kategori || 'Video Anak'}</span>
-                  <h4 class="text-xs font-extrabold text-slate-800 mt-1 line-clamp-2">${v.judul}</h4>
+                  <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-sky-100 text-sky-700">${escapeHtml(v.kategori || 'Video Anak')}</span>
+                  <h4 class="text-xs font-extrabold text-slate-800 mt-1 line-clamp-2">${escapeHtml(v.judul)}</h4>
                 </div>
               </div>
             `;
           }
 
-          // Kartu Adaptif: Horizontal di HP, Kartu Besar Vertikal di Tablet
           return `
-            <div onclick="putarVideo('${ytId}', '${safeTitle}')" class="bg-white p-2.5 landscape:p-0 sm:p-0 rounded-2xl sm:rounded-3xl border border-slate-100 shadow-xs hover:shadow-md flex landscape:flex-col sm:flex-col items-center landscape:items-stretch sm:items-stretch gap-3 landscape:gap-0 sm:gap-0 overflow-hidden cursor-pointer active:scale-[0.98] transition">
-              <div class="relative w-24 h-16 landscape:w-full sm:w-full landscape:h-auto sm:h-auto landscape:aspect-video sm:aspect-video rounded-xl landscape:rounded-none sm:rounded-none overflow-hidden bg-slate-200 shrink-0">
+            <div onclick="putarVideo('${ytId}', '${safeTitle}')" class="bg-white p-2.5 md:p-0 rounded-2xl md:rounded-3xl border border-slate-100 shadow-xs hover:shadow-md flex md:flex-col items-center md:items-stretch gap-3 md:gap-0 overflow-hidden cursor-pointer active:scale-[0.98] transition">
+              <div class="relative w-24 h-16 md:w-full md:h-auto md:aspect-video rounded-xl md:rounded-none overflow-hidden bg-slate-200 shrink-0">
                 <img src="https://img.youtube.com/vi/${ytId}/mqdefault.jpg" class="w-full h-full object-cover" />
                 <div class="absolute inset-0 bg-black/20 flex items-center justify-center">
                   <div class="w-8 h-8 md:w-12 md:h-12 rounded-full bg-rose-500/95 text-white flex items-center justify-center shadow-md">
@@ -502,9 +784,9 @@
                   </div>
                 </div>
               </div>
-              <div class="flex-1 min-w-0 landscape:p-3 sm:p-3.5">
-                <span class="text-[10px] md:text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-700">${v.kategori || 'Video Anak'}</span>
-                <h4 class="text-xs md:text-sm font-extrabold text-slate-800 mt-1 md:mt-1.5 line-clamp-2 leading-snug">${v.judul}</h4>
+              <div class="flex-1 min-w-0 md:p-3.5">
+                <span class="text-[10px] md:text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-700">${escapeHtml(v.kategori || 'Video Anak')}</span>
+                <h4 class="text-xs md:text-sm font-extrabold text-slate-800 mt-1 md:mt-1.5 line-clamp-2 leading-snug">${escapeHtml(v.judul)}</h4>
               </div>
             </div>
           `;
@@ -523,25 +805,24 @@
           <div class="col-span-full bg-white rounded-2xl p-6 md:p-10 text-center border border-slate-100">
             <p class="text-3xl mb-1.5">🌙</p>
             <p class="text-xs md:text-sm font-black text-slate-700">Menu Game Sedang Diistirahatkan</p>
-            <p class="text-[11px] md:text-xs text-slate-400 mt-1">Ayah & Bunda sedang menyembunyikan game sementara waktu.</p>
+            <p class="text-[11px] md:text-xs text-slate-400 mt-1">Ayah &amp; Bunda sedang menyembunyikan game sementara waktu.</p>
           </div>`;
         return;
       }
 
-      // Adaptif: Horizontal di HP, Kartu Besar 3 Kolom di Tablet
       gContainer.innerHTML = allowed.map(g => `
-        <div onclick="bukaBuiltinGame('${g.key}')" class="bg-white p-3 sm:p-4 rounded-2xl sm:rounded-3xl border border-slate-100 shadow-xs hover:shadow-md flex landscape:flex-col sm:flex-col items-center landscape:items-stretch sm:items-stretch gap-3.5 landscape:gap-2.5 sm:gap-3 cursor-pointer active:scale-[0.98] transition">
-          <div class="w-16 h-16 landscape:w-full sm:w-full landscape:h-24 sm:h-32 rounded-2xl bg-gradient-to-br ${g.color} flex items-center justify-center text-3xl landscape:text-4xl sm:text-5xl shrink-0 shadow-inner">
+        <div onclick="bukaBuiltinGame('${g.key}')" class="bg-white p-3 md:p-4 rounded-2xl md:rounded-3xl border border-slate-100 shadow-xs hover:shadow-md flex md:flex-col items-center md:items-stretch gap-3.5 md:gap-3 cursor-pointer active:scale-[0.98] transition">
+          <div class="w-16 h-16 md:w-full md:h-32 rounded-2xl bg-gradient-to-br ${g.color} flex items-center justify-center text-3xl md:text-5xl shrink-0 shadow-inner">
             ${g.emoji}
           </div>
-          <div class="flex-1 min-w-0 landscape:text-center sm:text-center">
+          <div class="flex-1 min-w-0 md:text-center">
             <span class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700">${g.badge}</span>
             <h4 class="text-sm md:text-base font-black text-slate-800 mt-1">${g.title}</h4>
             <p class="text-[11px] md:text-xs text-slate-500 leading-snug mt-0.5">${g.desc}</p>
           </div>
-          <div class="w-9 h-9 landscape:w-full sm:w-full landscape:h-auto sm:h-auto landscape:py-2 sm:py-2.5 rounded-xl bg-emerald-500 text-white flex items-center justify-center gap-1.5 shrink-0 font-extrabold text-xs">
+          <div class="w-9 h-9 md:w-full md:h-auto md:py-2.5 rounded-xl bg-emerald-500 text-white flex items-center justify-center gap-1.5 shrink-0 font-extrabold text-xs">
             <i data-lucide="play" class="w-4 h-4 fill-white ml-0.5 md:ml-0"></i>
-            <span class="hidden landscape:inline sm:inline">Mainkan</span>
+            <span class="hidden md:inline">Mainkan</span>
           </div>
         </div>
       `).join('');
@@ -720,7 +1001,7 @@
       }
     }
 
-    // ==================== GAME 3: PAPAN GAMBAR CERIA (RESPONSIF ROTASI TABLET) ====================
+    // ==================== GAME 3: PAPAN GAMBAR CERIA ====================
     const DRAW_COLORS = ['#1E293B', '#EF4444', '#F97316', '#EAB308', '#22C55E', '#3B82F6', '#A855F7', '#EC4899'];
     const DRAW_STAMPS = ['⭐', '❤️', '🌈', '🦋', '🌻'];
     let drawCtx = null, isDrawing = false, drawColor = '#EF4444', drawSize = 8, activeStamp = null, drawInitialized = false;
@@ -732,9 +1013,7 @@
       if (rect.width === 0 || rect.height === 0) return;
 
       let snapshot = null;
-      if (drawCtx && canvas.width > 0 && canvas.height > 0) {
-        snapshot = canvas.toDataURL();
-      }
+      if (drawCtx && canvas.width > 0 && canvas.height > 0) snapshot = canvas.toDataURL();
       canvas.width = rect.width;
       canvas.height = rect.height;
       drawCtx = canvas.getContext('2d');
@@ -852,9 +1131,7 @@
       const pct = totalBatas > 0 ? Math.min(100, Math.round((terpakaiMenit / totalBatas) * 100)) : 100;
       document.getElementById('quota-bar').style.width = `${pct}%`;
 
-      if (activeBuiltinGame && !getIzinGame()[activeBuiltinGame]) {
-        tutupBuiltinGame();
-      }
+      if (activeBuiltinGame && !getIzinGame()[activeBuiltinGame]) tutupBuiltinGame();
 
       const lockEl = document.getElementById('lock-screen');
       if (isTerkunci()) {
@@ -897,7 +1174,7 @@
     function subscribeRealtime() {
       if (realtimeChannel || !keluargaData) return;
       realtimeChannel = db
-        .channel('anak-kontrol-dan-konten')
+        .channel('anak-kontrol-konten-obrolan')
         .on('postgres_changes', {
           event: 'UPDATE',
           schema: 'public',
@@ -914,6 +1191,31 @@
           table: 'konten_anak'
         }, () => {
           muatKontenAnak();
+        })
+        .on('postgres_changes', {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'obrolan_keluarga',
+          filter: `keluarga_id=eq.${keluargaData.id}`
+        }, (payload) => {
+          const r = payload.new;
+          if (!obrolanList.some(x => x.id === r.id)) {
+            obrolanList.push(r);
+            renderObrolanAnak();
+          }
+          if (r.pengirim === 'ortu') {
+            playChime();
+            if (autoSpeakEnabled) {
+              speakID(`Ada pesan dari ${keluargaData.nama_orang_tua || 'Bunda'}. ${r.pesan}`);
+            }
+            if (activeTab === 'chat' && !activeBuiltinGame && !isTerkunci()) {
+              tandaiPesanDibacaAnak();
+            } else {
+              unreadChatCount++;
+              updateAnakChatBadge();
+              tampilkanBannerPesanOrtu(r.pesan);
+            }
+          }
         })
         .subscribe();
     }
@@ -944,7 +1246,8 @@
       await tutupScannerQRAnak();
       document.getElementById('pairing-screen').classList.add('hidden');
       renderGameList();
-      await muatKontenAnak();
+      renderStickerButtons();
+      await Promise.all([muatKontenAnak(), muatObrolanKeluarga()]);
       updateUI();
       mulaiTimer();
       subscribeRealtime();
@@ -974,9 +1277,7 @@
 
     window.addEventListener('resize', () => {
       updateDeviceRatioBadge();
-      if (activeBuiltinGame === 'gambar') {
-        resizeDrawCanvasPreserve();
-      }
+      if (activeBuiltinGame === 'gambar') resizeDrawCanvasPreserve();
     });
 
     window.onload = () => {
