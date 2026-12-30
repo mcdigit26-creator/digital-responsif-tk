@@ -10,6 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
   <style>
     body { font-family: 'Nunito', sans-serif; user-select: none; -webkit-user-select: none; }
+    #draw-canvas { touch-action: none; }
   </style>
 </head>
 <body class="bg-sky-50 text-slate-800 min-h-screen flex flex-col">
@@ -30,19 +31,76 @@
     </div>
   </div>
 
-  <!-- OVERLAY FULLSCREEN GAME PWA EKSTERNAL -->
-  <div id="game-modal" class="hidden fixed inset-0 bg-slate-900 z-40 flex flex-col">
-    <div class="bg-white px-3 py-2 flex items-center justify-between border-b border-slate-200 shrink-0">
-      <button onclick="tutupGame()" class="px-3 py-1.5 rounded-xl bg-rose-50 text-rose-600 font-extrabold text-xs flex items-center gap-1 active:scale-95">
-        <i data-lucide="arrow-left" class="w-4 h-4"></i> Tutup Game
+  <!-- MODAL FULLSCREEN 3 GAME EDUKASI BUILT-IN -->
+  <div id="builtin-game-modal" class="hidden fixed inset-0 bg-sky-50 z-40 flex flex-col">
+    <!-- Bar Atas Game -->
+    <div class="bg-white px-3 py-2.5 flex items-center justify-between border-b border-sky-100 shadow-xs shrink-0">
+      <button onclick="tutupBuiltinGame()" class="px-3 py-1.5 rounded-xl bg-rose-50 text-rose-600 font-extrabold text-xs flex items-center gap-1 active:scale-95">
+        <i data-lucide="arrow-left" class="w-4 h-4"></i> Keluar
       </button>
-      <p id="game-modal-title" class="text-xs font-black text-slate-800 truncate px-2">Game Edukasi</p>
+      <p id="builtin-game-title" class="text-xs font-black text-slate-800 truncate px-2">Game Edukasi</p>
       <div class="px-2.5 py-1 rounded-xl bg-[#E3F2FD] text-[#1E88E5] font-black text-xs flex items-center gap-1 shrink-0">
         <i data-lucide="clock" class="w-3.5 h-3.5"></i>
         <span id="game-timer-display">--:--</span>
       </div>
     </div>
-    <iframe id="game-iframe" class="w-full flex-1 bg-white" src="" frameborder="0" allow="fullscreen; autoplay; gamepad"></iframe>
+
+    <!-- Kontainer Game 1: Cocokkan Kartu (Memory Match) -->
+    <div id="game-view-memory" class="hidden flex-1 overflow-y-auto p-4 max-w-md w-full mx-auto flex flex-col justify-center">
+      <div class="flex items-center justify-between mb-3 bg-white p-3 rounded-2xl border border-sky-100">
+        <span class="text-xs font-extrabold text-slate-600">Cari pasangan gambar yang sama!</span>
+        <span id="mem-score" class="px-3 py-1 rounded-full bg-amber-100 text-amber-700 text-xs font-black">⭐ 0 / 4</span>
+      </div>
+      <div id="mem-grid" class="grid grid-cols-4 gap-2.5"></div>
+      <div id="mem-win" class="hidden mt-4 bg-emerald-50 border border-emerald-200 rounded-2xl p-4 text-center">
+        <p class="text-base font-black text-emerald-700">🎉 Hebat Sekali! Semua Cocok!</p>
+        <button onclick="initMemoryGame()" class="mt-2.5 px-5 py-2.5 rounded-xl bg-emerald-500 text-white text-xs font-black shadow-xs active:scale-95">
+          Main Lagi 🔄
+        </button>
+      </div>
+    </div>
+
+    <!-- Kontainer Game 2: Tebak Ceria Bersuara -->
+    <div id="game-view-tebak" class="hidden flex-1 overflow-y-auto p-4 max-w-md w-full mx-auto flex flex-col justify-center">
+      <div class="bg-white rounded-3xl p-5 border border-sky-100 shadow-xs text-center space-y-4">
+        <div class="flex items-center justify-between">
+          <span id="tebak-badge" class="text-[10px] font-black px-2.5 py-1 rounded-full bg-purple-100 text-purple-700 uppercase">Tebak Ceria</span>
+          <span id="tebak-stars" class="text-xs font-black text-amber-600 bg-amber-50 px-3 py-1 rounded-full">⭐ 0</span>
+        </div>
+        <div id="tebak-visual" class="min-h-[84px] flex items-center justify-center text-5xl tracking-widest bg-sky-50 rounded-2xl p-3"></div>
+        <h3 id="tebak-question" class="text-base font-black text-slate-800 leading-snug"></h3>
+        <button onclick="bacakanSoalTebak()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-sky-100 text-[#1E88E5] text-xs font-extrabold active:scale-95">
+          <i data-lucide="volume-2" class="w-4 h-4"></i> Dengar Suara Lagi
+        </button>
+        <div id="tebak-options" class="grid grid-cols-2 gap-3 pt-1"></div>
+        <p id="tebak-feedback" class="min-h-[20px] text-sm font-black"></p>
+      </div>
+    </div>
+
+    <!-- Kontainer Game 3: Papan Gambar & Corat-Coret Ceria -->
+    <div id="game-view-gambar" class="hidden flex-1 flex flex-col p-3 max-w-md w-full mx-auto gap-2.5 overflow-hidden">
+      <!-- Kanvas -->
+      <div class="flex-1 bg-white rounded-2xl border-2 border-sky-200 shadow-xs overflow-hidden relative">
+        <canvas id="draw-canvas" class="w-full h-full block"></canvas>
+      </div>
+      <!-- Toolbar Warna & Stempel -->
+      <div class="bg-white rounded-2xl p-3 border border-sky-100 shadow-xs space-y-2.5 shrink-0">
+        <!-- Pilihan Warna -->
+        <div class="flex items-center justify-between gap-1.5" id="draw-colors"></div>
+        <!-- Pilihan Stempel + Ukuran + Hapus -->
+        <div class="flex items-center justify-between gap-1.5 pt-1 border-t border-slate-100">
+          <div class="flex items-center gap-1" id="draw-stamps"></div>
+          <div class="flex items-center gap-1.5">
+            <button id="btn-brush-size" onclick="toggleBrushSize()" class="px-2.5 py-1.5 rounded-xl bg-sky-50 text-[#1E88E5] text-[11px] font-black">
+              Kuas: Sedang
+            </button>
+            <button onclick="clearCanvas()" class="px-2.5 py-1.5 rounded-xl bg-rose-50 text-rose-600 text-[11px] font-black">
+              Hapus
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- LAYAR KUNCI PENUH (Z-50, MENUTUPI VIDEO & GAME SEKETIKA) -->
@@ -107,9 +165,9 @@
       <div id="video-list" class="space-y-2.5"></div>
     </div>
 
-    <!-- SECTION GAME PWA EKSTERNAL -->
+    <!-- SECTION 3 GAME BUILT-IN -->
     <div id="section-game" class="hidden space-y-3">
-      <div id="game-list" class="grid grid-cols-2 gap-3"></div>
+      <div id="game-list" class="space-y-2.5"></div>
     </div>
 
     <!-- Tips App Pinning -->
@@ -131,9 +189,15 @@
     const SUPABASE_KEY = 'sb_publishable_VtEn9fh4ze8Vv7CEKAfEuw_A4fw9WE7';
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+    const BUILTIN_GAMES = [
+      { key: 'memory', title: 'Cocokkan Kartu', desc: 'Cari pasangan gambar hewan & buah yang sama', emoji: '🃏', color: 'from-amber-100 to-orange-100', badge: 'Daya Ingat' },
+      { key: 'tebak', title: 'Tebak Ceria Bersuara', desc: 'Tebak warna, angka & hewan dipandu suara', emoji: '🔊', color: 'from-purple-100 to-pink-100', badge: 'Suara & Logika' },
+      { key: 'gambar', title: 'Papan Gambar Ceria', desc: 'Menggambar bebas pakai warna & stempel lucu', emoji: '🎨', color: 'from-emerald-100 to-teal-100', badge: 'Kreativitas' }
+    ];
+
     let keluargaData = null;
     let daftarKonten = [];
-    let activeTab = 'video';
+    let activeBuiltinGame = null;
     let detikBerjalan = 0;
     let timerInterval = null;
     let realtimeChannel = null;
@@ -141,6 +205,23 @@
     function getTodayISO() {
       const now = new Date();
       return new Date(now - now.getTimezoneOffset() * 60000).toISOString().split('T')[0];
+    }
+
+    function speakID(text) {
+      try {
+        if (!('speechSynthesis' in window)) return;
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'id-ID';
+        u.rate = 0.92;
+        window.speechSynthesis.speak(u);
+      } catch (e) {}
+    }
+
+    function getIzinGame() {
+      const def = { memory: true, tebak: true, gambar: true };
+      if (!keluargaData || !keluargaData.izin_game) return def;
+      return { ...def, ...keluargaData.izin_game };
     }
 
     function extractYouTubeId(url) {
@@ -152,7 +233,6 @@
     }
 
     function pilihTab(tab) {
-      activeTab = tab;
       const isVid = tab === 'video';
       document.getElementById('section-video').classList.toggle('hidden', !isVid);
       document.getElementById('section-game').classList.toggle('hidden', isVid);
@@ -165,10 +245,8 @@
       if (!isVid) hentikanVideo();
     }
 
-    function renderKonten() {
+    function renderVideoList() {
       const videos = daftarKonten.filter(x => x.tipe === 'video');
-      const games = daftarKonten.filter(x => x.tipe === 'game');
-
       const vContainer = document.getElementById('video-list');
       if (videos.length === 0) {
         vContainer.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400 font-bold border border-slate-100">Belum ada video pilihan. Orang tua dapat menambahkan link YouTube dari aplikasi Orang Tua.</div>`;
@@ -194,36 +272,39 @@
           `;
         }).join('');
       }
+      lucide.createIcons();
+    }
 
+    function renderGameList() {
+      const izin = getIzinGame();
+      const allowed = BUILTIN_GAMES.filter(g => izin[g.key] !== false);
       const gContainer = document.getElementById('game-list');
-      if (games.length === 0) {
-        gContainer.innerHTML = `<div class="col-span-2 bg-white rounded-2xl p-6 text-center text-xs text-slate-400 font-bold border border-slate-100">Belum ada game edukasi yang ditambahkan.</div>`;
-      } else {
-        gContainer.innerHTML = games.map(g => {
-          const hasImg = g.thumbnail_url && g.thumbnail_url.startsWith('http');
-          const safeTitle = (g.judul || 'Game').replace(/'/g, "\\'");
-          const safeUrl = (g.url || '').replace(/'/g, "\\'");
-          return `
-            <div onclick="bukaGame('${safeUrl}', '${safeTitle}')" class="bg-white rounded-2xl border border-slate-100 shadow-xs overflow-hidden cursor-pointer active:scale-95 transition flex flex-col">
-              <div class="h-28 bg-gradient-to-br from-emerald-100 to-sky-100 flex items-center justify-center overflow-hidden">
-                ${hasImg
-                  ? `<img src="${g.thumbnail_url}" class="w-full h-full object-cover" />`
-                  : `<span class="text-4xl">${g.thumbnail_url || '🎮'}</span>`
-                }
-              </div>
-              <div class="p-2.5 flex-1 flex flex-col justify-between">
-                <div>
-                  <span class="text-[9px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">${g.kategori || 'Game'}</span>
-                  <h4 class="text-xs font-black text-slate-800 mt-1 line-clamp-2">${g.judul}</h4>
-                </div>
-                <span class="mt-2 inline-flex items-center justify-center gap-1 w-full py-1.5 rounded-xl bg-emerald-500 text-white text-[10px] font-extrabold">
-                  <i data-lucide="play" class="w-3 h-3 fill-white"></i> Mainkan
-                </span>
-              </div>
-            </div>
-          `;
-        }).join('');
+
+      if (allowed.length === 0) {
+        gContainer.innerHTML = `
+          <div class="bg-white rounded-2xl p-6 text-center border border-slate-100">
+            <p class="text-2xl mb-1">🌙</p>
+            <p class="text-xs font-black text-slate-700">Menu Game Sedang Diistirahatkan</p>
+            <p class="text-[11px] text-slate-400 mt-1">Ayah & Bunda sedang menyembunyikan game sementara waktu.</p>
+          </div>`;
+        return;
       }
+
+      gContainer.innerHTML = allowed.map(g => `
+        <div onclick="bukaBuiltinGame('${g.key}')" class="bg-white p-3 rounded-2xl border border-slate-100 shadow-xs flex items-center gap-3.5 cursor-pointer active:scale-[0.98] transition">
+          <div class="w-16 h-16 rounded-2xl bg-gradient-to-br ${g.color} flex items-center justify-center text-3xl shrink-0 shadow-inner">
+            ${g.emoji}
+          </div>
+          <div class="flex-1 min-w-0">
+            <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">${g.badge}</span>
+            <h4 class="text-sm font-black text-slate-800 mt-1">${g.title}</h4>
+            <p class="text-[11px] text-slate-500 leading-tight mt-0.5">${g.desc}</p>
+          </div>
+          <div class="w-9 h-9 rounded-xl bg-emerald-500 text-white flex items-center justify-center shrink-0">
+            <i data-lucide="play" class="w-4 h-4 fill-white ml-0.5"></i>
+          </div>
+        </div>
+      `).join('');
       lucide.createIcons();
     }
 
@@ -235,14 +316,13 @@
         .or(`keluarga_id.is.null,keluarga_id.eq.${keluargaData.id}`)
         .order('created_at', { ascending: false });
       daftarKonten = data || [];
-      renderKonten();
+      renderVideoList();
     }
 
     function putarVideo(ytId) {
       if (isTerkunci()) return;
       const box = document.getElementById('video-player-box');
-      const iframe = document.getElementById('yt-iframe');
-      iframe.src = `https://www.youtube.com/embed/${ytId}?autoplay=1&rel=0&modestbranding=1`;
+      document.getElementById('yt-iframe').src = `https://www.youtube.com/embed/${ytId}?autoplay=1&rel=0&modestbranding=1`;
       box.classList.remove('hidden');
       box.scrollIntoView({ behavior: 'smooth' });
     }
@@ -254,20 +334,232 @@
       if (box) box.classList.add('hidden');
     }
 
-    function bukaGame(url, judul) {
-      if (isTerkunci() || !url) return;
+    // ==================== KONTROL MODAL GAME BUILT-IN ====================
+    function bukaBuiltinGame(key) {
+      if (isTerkunci() || !getIzinGame()[key]) return;
       hentikanVideo();
-      document.getElementById('game-modal-title').textContent = judul;
-      document.getElementById('game-iframe').src = url;
-      document.getElementById('game-modal').classList.remove('hidden');
+      activeBuiltinGame = key;
+      const gameInfo = BUILTIN_GAMES.find(g => g.key === key);
+      document.getElementById('builtin-game-title').textContent = gameInfo ? gameInfo.title : 'Game Edukasi';
+      ['memory', 'tebak', 'gambar'].forEach(k => {
+        document.getElementById(`game-view-${k}`).classList.toggle('hidden', k !== key);
+      });
+      document.getElementById('builtin-game-modal').classList.remove('hidden');
       lucide.createIcons();
+
+      if (key === 'memory') initMemoryGame();
+      if (key === 'tebak') initTebakGame();
+      if (key === 'gambar') setTimeout(initDrawGame, 60);
     }
 
-    function tutupGame() {
-      document.getElementById('game-iframe').src = '';
-      document.getElementById('game-modal').classList.add('hidden');
+    function tutupBuiltinGame() {
+      activeBuiltinGame = null;
+      document.getElementById('builtin-game-modal').classList.add('hidden');
+      try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
     }
 
+    // ==================== GAME 1: COCOKKAN KARTU ====================
+    let memCards = [], memFlipped = [], memMatched = 0, memLock = false;
+    function initMemoryGame() {
+      const pool = ['🦁', '🍎', '🚗', '🌈', '🦋', '🍌', '🐱', '⭐'];
+      const chosen = pool.sort(() => Math.random() - 0.5).slice(0, 4);
+      memCards = [...chosen, ...chosen].sort(() => Math.random() - 0.5);
+      memFlipped = [];
+      memMatched = 0;
+      memLock = false;
+      document.getElementById('mem-score').textContent = '⭐ 0 / 4';
+      document.getElementById('mem-win').classList.add('hidden');
+      renderMemoryGrid();
+    }
+
+    function renderMemoryGrid() {
+      const grid = document.getElementById('mem-grid');
+      grid.innerHTML = memCards.map((emoji, idx) => `
+        <button id="mcard-${idx}" onclick="flipMemCard(${idx})" class="aspect-square rounded-2xl bg-[#1E88E5] text-white text-3xl font-black shadow-md flex items-center justify-center active:scale-95 transition">
+          ❓
+        </button>
+      `).join('');
+    }
+
+    function flipMemCard(idx) {
+      if (memLock || memFlipped.includes(idx)) return;
+      const btn = document.getElementById(`mcard-${idx}`);
+      if (btn.dataset.matched === '1') return;
+
+      btn.textContent = memCards[idx];
+      btn.className = 'aspect-square rounded-2xl bg-white border-2 border-amber-300 text-4xl shadow-sm flex items-center justify-center transition';
+      memFlipped.push(idx);
+
+      if (memFlipped.length === 2) {
+        memLock = true;
+        const [a, b] = memFlipped;
+        if (memCards[a] === memCards[b]) {
+          document.getElementById(`mcard-${a}`).dataset.matched = '1';
+          document.getElementById(`mcard-${b}`).dataset.matched = '1';
+          document.getElementById(`mcard-${a}`).classList.add('bg-emerald-50', 'border-emerald-400');
+          document.getElementById(`mcard-${b}`).classList.add('bg-emerald-50', 'border-emerald-400');
+          memMatched++;
+          document.getElementById('mem-score').textContent = `⭐ ${memMatched} / 4`;
+          speakID(memMatched === 4 ? 'Hebat sekali! Semua gambar sudah cocok!' : 'Pintar! Cocok!');
+          memFlipped = [];
+          memLock = false;
+          if (memMatched === 4) document.getElementById('mem-win').classList.remove('hidden');
+        } else {
+          setTimeout(() => {
+            [a, b].forEach(i => {
+              const el = document.getElementById(`mcard-${i}`);
+              if (el) {
+                el.textContent = '❓';
+                el.className = 'aspect-square rounded-2xl bg-[#1E88E5] text-white text-3xl font-black shadow-md flex items-center justify-center active:scale-95 transition';
+              }
+            });
+            memFlipped = [];
+            memLock = false;
+          }, 700);
+        }
+      }
+    }
+
+    // ==================== GAME 2: TEBAK CERIA BERSUARA ====================
+    const TEBAK_SOAL = [
+      { tipe: 'Warna', q: 'Coba sentuh warna MERAH!', visual: '🎨', ans: 'Merah', opts: [{ l: 'Merah', bg: '#EF4444' }, { l: 'Biru', bg: '#3B82F6' }, { l: 'Kuning', bg: '#EAB308' }, { l: 'Hijau', bg: '#22C55E' }] },
+      { tipe: 'Warna', q: 'Yang mana warna BIRU?', visual: '🎨', ans: 'Biru', opts: [{ l: 'Hijau', bg: '#22C55E' }, { l: 'Biru', bg: '#3B82F6' }, { l: 'Ungu', bg: '#A855F7' }, { l: 'Oranye', bg: '#F97316' }] },
+      { tipe: 'Berhitung', q: 'Ada berapa buah apel di layar?', visual: '🍎🍎🍎', ans: '3', opts: [{ l: '2' }, { l: '3' }, { l: '4' }, { l: '5' }] },
+      { tipe: 'Berhitung', q: 'Hitung jumlah bintangnya yuk!', visual: '⭐⭐⭐⭐⭐', ans: '5', opts: [{ l: '3' }, { l: '4' }, { l: '5' }, { l: '2' }] },
+      { tipe: 'Hewan', q: 'Hewan mana yang suaranya MEONG?', visual: '🔊', ans: '🐱 Kucing', opts: [{ l: '🐱 Kucing' }, { l: '🐮 Sapi' }, { l: '🦆 Bebek' }, { l: '🦁 Singa' }] },
+      { tipe: 'Hewan', q: 'Hewan mana yang belalainya panjang?', visual: '🌿', ans: '🐘 Gajah', opts: [{ l: '🐸 Katak' }, { l: '🐘 Gajah' }, { l: '🐔 Ayam' }, { l: '🐰 Kelinci' }] }
+    ];
+    let tebakIdx = 0, tebakStars = 0, tebakLock = false;
+
+    function initTebakGame() {
+      tebakStars = 0;
+      tebakIdx = Math.floor(Math.random() * TEBAK_SOAL.length);
+      document.getElementById('tebak-stars').textContent = '⭐ 0';
+      muatSoalTebak();
+    }
+
+    function muatSoalTebak() {
+      tebakLock = false;
+      const s = TEBAK_SOAL[tebakIdx % TEBAK_SOAL.length];
+      document.getElementById('tebak-badge').textContent = s.tipe;
+      document.getElementById('tebak-visual').textContent = s.visual;
+      document.getElementById('tebak-question').textContent = s.q;
+      document.getElementById('tebak-feedback').textContent = '';
+
+      const optBox = document.getElementById('tebak-options');
+      optBox.innerHTML = s.opts.map(o => `
+        <button onclick="jawabTebak('${o.l}')" style="${o.bg ? `background:${o.bg};color:white;` : ''}" class="py-4 px-3 rounded-2xl font-black text-base shadow-sm border-2 ${o.bg ? 'border-transparent' : 'bg-sky-50 border-sky-200 text-slate-800'} active:scale-95 transition">
+          ${o.l}
+        </button>
+      `).join('');
+      bacakanSoalTebak();
+    }
+
+    function bacakanSoalTebak() {
+      const s = TEBAK_SOAL[tebakIdx % TEBAK_SOAL.length];
+      speakID(s.q);
+    }
+
+    function jawabTebak(pilihan) {
+      if (tebakLock) return;
+      const s = TEBAK_SOAL[tebakIdx % TEBAK_SOAL.length];
+      const fb = document.getElementById('tebak-feedback');
+      if (pilihan === s.ans) {
+        tebakLock = true;
+        tebakStars++;
+        document.getElementById('tebak-stars').textContent = `⭐ ${tebakStars}`;
+        fb.textContent = '🎉 Benar Sekali! Hebat!';
+        fb.className = 'min-h-[20px] text-sm font-black text-emerald-600';
+        speakID('Benar sekali! Hebat!');
+        setTimeout(() => { tebakIdx++; muatSoalTebak(); }, 1200);
+      } else {
+        fb.textContent = 'Yuk coba sekali lagi ya! 😊';
+        fb.className = 'min-h-[20px] text-sm font-black text-amber-600';
+        speakID('Yuk coba sekali lagi ya!');
+      }
+    }
+
+    // ==================== GAME 3: PAPAN GAMBAR CERIA ====================
+    const DRAW_COLORS = ['#1E293B', '#EF4444', '#F97316', '#EAB308', '#22C55E', '#3B82F6', '#A855F7', '#EC4899'];
+    const DRAW_STAMPS = ['⭐', '❤️', '🌈', '🦋', '🌻'];
+    let drawCtx = null, isDrawing = false, drawColor = '#EF4444', drawSize = 8, activeStamp = null, drawInitialized = false;
+
+    function initDrawGame() {
+      const canvas = document.getElementById('draw-canvas');
+      const rect = canvas.parentElement.getBoundingClientRect();
+      canvas.width = rect.width;
+      canvas.height = rect.height;
+      drawCtx = canvas.getContext('2d');
+      drawCtx.lineCap = 'round';
+      drawCtx.lineJoin = 'round';
+
+      renderDrawToolbar();
+      if (drawInitialized) return;
+      drawInitialized = true;
+
+      const getPos = (e) => {
+        const r = canvas.getBoundingClientRect();
+        const t = e.touches ? e.touches[0] : e;
+        return { x: t.clientX - r.left, y: t.clientY - r.top };
+      };
+
+      const start = (e) => {
+        e.preventDefault();
+        const p = getPos(e);
+        if (activeStamp) {
+          drawCtx.font = '36px sans-serif';
+          drawCtx.textAlign = 'center';
+          drawCtx.textBaseline = 'middle';
+          drawCtx.fillText(activeStamp, p.x, p.y);
+          return;
+        }
+        isDrawing = true;
+        drawCtx.beginPath();
+        drawCtx.moveTo(p.x, p.y);
+      };
+
+      const move = (e) => {
+        if (!isDrawing || activeStamp) return;
+        e.preventDefault();
+        const p = getPos(e);
+        drawCtx.strokeStyle = drawColor;
+        drawCtx.lineWidth = drawSize;
+        drawCtx.lineTo(p.x, p.y);
+        drawCtx.stroke();
+      };
+
+      const end = () => { isDrawing = false; };
+
+      canvas.addEventListener('mousedown', start);
+      canvas.addEventListener('mousemove', move);
+      window.addEventListener('mouseup', end);
+      canvas.addEventListener('touchstart', start, { passive: false });
+      canvas.addEventListener('touchmove', move, { passive: false });
+      window.addEventListener('touchend', end);
+    }
+
+    function renderDrawToolbar() {
+      document.getElementById('draw-colors').innerHTML = DRAW_COLORS.map(c => `
+        <button onclick="pilihWarna('${c}')" style="background:${c}" class="w-8 h-8 rounded-full transition ${(!activeStamp && drawColor === c) ? 'ring-4 ring-sky-300 scale-110' : ''}"></button>
+      `).join('');
+      document.getElementById('draw-stamps').innerHTML = DRAW_STAMPS.map(st => `
+        <button onclick="pilihStempel('${st}')" class="w-8 h-8 rounded-xl text-lg flex items-center justify-center ${activeStamp === st ? 'bg-amber-100 ring-2 ring-amber-400' : 'bg-slate-50'}">${st}</button>
+      `).join('');
+    }
+
+    function pilihWarna(c) { activeStamp = null; drawColor = c; renderDrawToolbar(); }
+    function pilihStempel(st) { activeStamp = (activeStamp === st) ? null : st; renderDrawToolbar(); }
+    function toggleBrushSize() {
+      drawSize = drawSize === 8 ? 16 : (drawSize === 16 ? 4 : 8);
+      const lbl = drawSize === 4 ? 'Kecil' : (drawSize === 8 ? 'Sedang' : 'Besar');
+      document.getElementById('btn-brush-size').textContent = `Kuas: ${lbl}`;
+    }
+    function clearCanvas() {
+      const c = document.getElementById('draw-canvas');
+      if (drawCtx) drawCtx.clearRect(0, 0, c.width, c.height);
+    }
+
+    // ==================== TIMER, LOCK & REALTIME ====================
     function getTotalBatasMenit() {
       if (!keluargaData) return 60;
       return Math.max(0, (keluargaData.batas_harian_menit || 60) + (keluargaData.tambahan_menit || 0));
@@ -302,10 +594,15 @@
       const pct = totalBatas > 0 ? Math.min(100, Math.round((terpakaiMenit / totalBatas) * 100)) : 100;
       document.getElementById('quota-bar').style.width = `${pct}%`;
 
+      // Jika orang tua mematikan game yang sedang dimainkan, langsung tutup
+      if (activeBuiltinGame && !getIzinGame()[activeBuiltinGame]) {
+        tutupBuiltinGame();
+      }
+
       const lockEl = document.getElementById('lock-screen');
       if (isTerkunci()) {
         hentikanVideo();
-        tutupGame();
+        tutupBuiltinGame();
         document.getElementById('lock-title').textContent =
           keluargaData.status_kunci ? 'HP Dikunci oleh Orang Tua' : 'Waktu Gadget Selesai!';
         lockEl.classList.remove('hidden');
@@ -351,6 +648,7 @@
           filter: `id=eq.${keluargaData.id}`
         }, (payload) => {
           keluargaData = payload.new;
+          renderGameList();
           updateUI();
         })
         .on('postgres_changes', {
@@ -387,6 +685,7 @@
       }
 
       document.getElementById('pairing-screen').classList.add('hidden');
+      renderGameList();
       await muatKontenAnak();
       updateUI();
       mulaiTimer();
