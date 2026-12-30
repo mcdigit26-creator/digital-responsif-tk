@@ -525,6 +525,7 @@
 
         render();
         subscribeKonsultasiRealtime(kel.nama_orang_tua);
+        muatObrolanOrtuAnak();
         subscribeKeluargaRealtime();
       } catch (e) {
         console.error('Error koneksi Supabase:', e);
