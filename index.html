@@ -1198,6 +1198,11 @@
       }
 
       lucide.createIcons();
+   
+      if (appState.activeSubView === 'konsultasi') {
+        const chatBox = document.getElementById('chat-messages-box');
+        if (chatBox) chatBox.scrollTop = chatBox.scrollHeight;
+      }
     }
 
     // Helper: Hitung total durasi gadget hari ini dari Jurnal Monitoring
