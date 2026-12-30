@@ -17,111 +17,113 @@
 </head>
 <body class="bg-sky-50 text-slate-800 min-h-screen flex flex-col">
 
-  <!-- LAYAR PAIRING (DILENGKAPI SCAN QR CODE + INPUT KODE) -->
-  <div id="pairing-screen" class="hidden fixed inset-0 bg-gradient-to-b from-[#1E88E5] to-sky-400 z-40 flex items-center justify-center p-5 overflow-y-auto">
-    <div class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl text-center my-auto">
-      <div class="w-16 h-16 mx-auto rounded-2xl bg-sky-100 text-[#1E88E5] flex items-center justify-center mb-3">
-        <i data-lucide="smartphone" class="w-8 h-8"></i>
+  <!-- LAYAR PAIRING (OTOMATIS ADAPTIF HP & TABLET) -->
+  <div id="pairing-screen" class="hidden fixed inset-0 bg-gradient-to-b from-[#1E88E5] to-sky-400 z-40 flex items-center justify-center p-5 md:p-8 overflow-y-auto">
+    <div class="bg-white w-full max-w-sm md:max-w-md rounded-3xl p-6 md:p-8 shadow-2xl text-center my-auto">
+      <div class="w-16 h-16 md:w-20 md:h-20 mx-auto rounded-2xl bg-sky-100 text-[#1E88E5] flex items-center justify-center mb-3">
+        <i data-lucide="tablet-smartphone" class="w-8 h-8 md:w-10 md:h-10"></i>
       </div>
-      <h1 class="text-xl font-black text-slate-900">Hubungkan HP Anak</h1>
-      <p class="text-xs text-slate-500 mt-1 mb-4">Scan <strong>QR Code</strong> atau masukkan <strong>Kode Keluarga</strong> dari aplikasi Orang Tua untuk mengaktifkan Mode Anak.</p>
+      <h1 class="text-xl md:text-2xl font-black text-slate-900">Hubungkan Perangkat Anak</h1>
+      <p class="text-xs md:text-sm text-slate-500 mt-1 mb-4">Scan <strong>QR Code</strong> atau masukkan <strong>Kode Keluarga</strong> dari aplikasi Orang Tua untuk mengaktifkan Mode Anak di HP atau Tablet.</p>
 
       <!-- Area Scanner QR (Muncul saat tombol Scan diklik) -->
       <div id="anak-qr-scanner-box" class="hidden mb-4 bg-slate-50 border border-slate-200 rounded-2xl p-3">
-        <div id="anak-qr-reader" class="w-full rounded-xl overflow-hidden bg-slate-900 min-h-[210px]"></div>
-        <p id="anak-qr-status" class="text-[11px] font-bold text-slate-500 mt-2">Arahkan kamera ke QR Code dari HP Orang Tua...</p>
+        <div id="anak-qr-reader" class="w-full rounded-xl overflow-hidden bg-slate-900 min-h-[210px] md:min-h-[260px]"></div>
+        <p id="anak-qr-status" class="text-[11px] md:text-xs font-bold text-slate-500 mt-2">Arahkan kamera ke QR Code dari HP Orang Tua...</p>
         <div class="grid grid-cols-2 gap-2 mt-2.5">
-          <label class="py-2 px-2.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-[11px] font-extrabold flex items-center justify-center gap-1 cursor-pointer transition">
+          <label class="py-2 px-2.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-[11px] md:text-xs font-extrabold flex items-center justify-center gap-1 cursor-pointer transition">
             <i data-lucide="image" class="w-3.5 h-3.5 text-[#1E88E5]"></i> Dari Galeri
             <input id="anak-qr-file-input" type="file" accept="image/*" class="hidden" onchange="scanQRAnakFromFile(this)" />
           </label>
-          <button type="button" onclick="tutupScannerQRAnak()" class="py-2 px-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-extrabold flex items-center justify-center gap-1 transition">
+          <button type="button" onclick="tutupScannerQRAnak()" class="py-2 px-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] md:text-xs font-extrabold flex items-center justify-center gap-1 transition">
             <i data-lucide="x" class="w-3.5 h-3.5"></i> Tutup Kamera
           </button>
         </div>
       </div>
 
-      <input id="input-kode" type="text" placeholder="Contoh: BB2-XXXX" onkeydown="if(event.key==='Enter') prosesPairing()" class="w-full bg-slate-50 border-2 border-slate-200 rounded-2xl px-4 py-3 text-center text-base font-black uppercase tracking-widest focus:outline-none focus:border-[#1E88E5]" />
+      <input id="input-kode" type="text" placeholder="Contoh: BB2-XXXX" onkeydown="if(event.key==='Enter') prosesPairing()" class="w-full bg-slate-50 border-2 border-slate-200 rounded-2xl px-4 py-3 md:py-3.5 text-center text-base md:text-lg font-black uppercase tracking-widest focus:outline-none focus:border-[#1E88E5]" />
 
-      <button type="button" onclick="bukaScannerQRAnak()" class="w-full mt-2.5 bg-purple-50 hover:bg-purple-100 text-[#AB47BC] border border-purple-200 font-extrabold py-3 rounded-2xl text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
+      <button type="button" onclick="bukaScannerQRAnak()" class="w-full mt-2.5 bg-purple-50 hover:bg-purple-100 text-[#AB47BC] border border-purple-200 font-extrabold py-3 md:py-3.5 rounded-2xl text-xs md:text-sm flex items-center justify-center gap-1.5 active:scale-95 transition">
         <i data-lucide="scan-line" class="w-4 h-4"></i> Scan QR Code untuk Masuk
       </button>
 
-      <button onclick="prosesPairing()" class="w-full mt-2.5 bg-[#1E88E5] hover:bg-blue-700 text-white font-extrabold py-3.5 rounded-2xl text-sm shadow-md active:scale-95 transition">
+      <button onclick="prosesPairing()" class="w-full mt-2.5 bg-[#1E88E5] hover:bg-blue-700 text-white font-extrabold py-3.5 rounded-2xl text-sm md:text-base shadow-md active:scale-95 transition">
         Hubungkan Perangkat
       </button>
       <p id="pairing-error" class="hidden text-xs font-bold text-rose-500 mt-3"></p>
 
-      <a href="./index.html" class="inline-block mt-4 text-[11px] font-bold text-slate-400 hover:text-[#1E88E5]">
+      <a href="./index.html" class="inline-block mt-4 text-[11px] md:text-xs font-bold text-slate-400 hover:text-[#1E88E5]">
         ← Kembali ke Halaman Masuk Utama
       </a>
     </div>
   </div>
 
-  <!-- MODAL FULLSCREEN 3 GAME EDUKASI BUILT-IN -->
+  <!-- MODAL FULLSCREEN 3 GAME EDUKASI BUILT-IN (ADAPTIF HP & TABLET) -->
   <div id="builtin-game-modal" class="hidden fixed inset-0 bg-sky-50 z-40 flex flex-col">
     <!-- Bar Atas Game -->
-    <div class="bg-white px-3 py-2.5 flex items-center justify-between border-b border-sky-100 shadow-xs shrink-0">
-      <button onclick="tutupBuiltinGame()" class="px-3 py-1.5 rounded-xl bg-rose-50 text-rose-600 font-extrabold text-xs flex items-center gap-1 active:scale-95">
-        <i data-lucide="arrow-left" class="w-4 h-4"></i> Keluar
-      </button>
-      <p id="builtin-game-title" class="text-xs font-black text-slate-800 truncate px-2">Game Edukasi</p>
-      <div class="px-2.5 py-1 rounded-xl bg-[#E3F2FD] text-[#1E88E5] font-black text-xs flex items-center gap-1 shrink-0">
-        <i data-lucide="clock" class="w-3.5 h-3.5"></i>
-        <span id="game-timer-display">--:--</span>
+    <div class="bg-white px-3 md:px-6 py-2.5 md:py-3.5 border-b border-sky-100 shadow-xs shrink-0">
+      <div class="max-w-md md:max-w-4xl lg:max-w-5xl mx-auto flex items-center justify-between">
+        <button onclick="tutupBuiltinGame()" class="px-3 md:px-4 py-1.5 md:py-2 rounded-xl bg-rose-50 text-rose-600 font-extrabold text-xs md:text-sm flex items-center gap-1.5 active:scale-95">
+          <i data-lucide="arrow-left" class="w-4 h-4"></i> Keluar
+        </button>
+        <p id="builtin-game-title" class="text-xs md:text-base font-black text-slate-800 truncate px-2">Game Edukasi</p>
+        <div class="px-2.5 md:px-3.5 py-1 md:py-1.5 rounded-xl bg-[#E3F2FD] text-[#1E88E5] font-black text-xs md:text-sm flex items-center gap-1.5 shrink-0">
+          <i data-lucide="clock" class="w-3.5 h-3.5 md:w-4 md:h-4"></i>
+          <span id="game-timer-display">--:--</span>
+        </div>
       </div>
     </div>
 
     <!-- Kontainer Game 1: Cocokkan Kartu (Memory Match) -->
-    <div id="game-view-memory" class="hidden flex-1 overflow-y-auto p-4 max-w-md w-full mx-auto flex flex-col justify-center">
-      <div class="flex items-center justify-between mb-3 bg-white p-3 rounded-2xl border border-sky-100">
-        <span class="text-xs font-extrabold text-slate-600">Cari pasangan gambar yang sama!</span>
-        <span id="mem-score" class="px-3 py-1 rounded-full bg-amber-100 text-amber-700 text-xs font-black">⭐ 0 / 4</span>
+    <div id="game-view-memory" class="hidden flex-1 overflow-y-auto p-4 md:p-6 max-w-md md:max-w-2xl w-full mx-auto flex flex-col justify-center">
+      <div class="flex items-center justify-between mb-3 md:mb-4 bg-white p-3 md:p-4 rounded-2xl border border-sky-100 shadow-xs">
+        <span class="text-xs md:text-base font-extrabold text-slate-600">Cari pasangan gambar yang sama!</span>
+        <span id="mem-score" class="px-3 py-1 rounded-full bg-amber-100 text-amber-700 text-xs md:text-sm font-black">⭐ 0 / 4</span>
       </div>
-      <div id="mem-grid" class="grid grid-cols-4 gap-2.5"></div>
-      <div id="mem-win" class="hidden mt-4 bg-emerald-50 border border-emerald-200 rounded-2xl p-4 text-center">
-        <p class="text-base font-black text-emerald-700">🎉 Hebat Sekali! Semua Cocok!</p>
-        <button onclick="initMemoryGame()" class="mt-2.5 px-5 py-2.5 rounded-xl bg-emerald-500 text-white text-xs font-black shadow-xs active:scale-95">
+      <div id="mem-grid" class="grid grid-cols-4 gap-2.5 md:gap-4"></div>
+      <div id="mem-win" class="hidden mt-4 md:mt-6 bg-emerald-50 border border-emerald-200 rounded-2xl p-4 md:p-6 text-center">
+        <p class="text-base md:text-xl font-black text-emerald-700">🎉 Hebat Sekali! Semua Cocok!</p>
+        <button onclick="initMemoryGame()" class="mt-3 px-6 py-2.5 md:py-3 rounded-xl bg-emerald-500 text-white text-xs md:text-sm font-black shadow-xs active:scale-95">
           Main Lagi 🔄
         </button>
       </div>
     </div>
 
     <!-- Kontainer Game 2: Tebak Ceria Bersuara -->
-    <div id="game-view-tebak" class="hidden flex-1 overflow-y-auto p-4 max-w-md w-full mx-auto flex flex-col justify-center">
-      <div class="bg-white rounded-3xl p-5 border border-sky-100 shadow-xs text-center space-y-4">
+    <div id="game-view-tebak" class="hidden flex-1 overflow-y-auto p-4 md:p-6 max-w-md md:max-w-2xl w-full mx-auto flex flex-col justify-center">
+      <div class="bg-white rounded-3xl p-5 md:p-8 border border-sky-100 shadow-xs text-center space-y-4 md:space-y-5">
         <div class="flex items-center justify-between">
-          <span id="tebak-badge" class="text-[10px] font-black px-2.5 py-1 rounded-full bg-purple-100 text-purple-700 uppercase">Tebak Ceria</span>
-          <span id="tebak-stars" class="text-xs font-black text-amber-600 bg-amber-50 px-3 py-1 rounded-full">⭐ 0</span>
+          <span id="tebak-badge" class="text-[10px] md:text-xs font-black px-3 py-1 rounded-full bg-purple-100 text-purple-700 uppercase">Tebak Ceria</span>
+          <span id="tebak-stars" class="text-xs md:text-sm font-black text-amber-600 bg-amber-50 px-3.5 py-1 rounded-full">⭐ 0</span>
         </div>
-        <div id="tebak-visual" class="min-h-[84px] flex items-center justify-center text-5xl tracking-widest bg-sky-50 rounded-2xl p-3"></div>
-        <h3 id="tebak-question" class="text-base font-black text-slate-800 leading-snug"></h3>
-        <button onclick="bacakanSoalTebak()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-sky-100 text-[#1E88E5] text-xs font-extrabold active:scale-95">
-          <i data-lucide="volume-2" class="w-4 h-4"></i> Dengar Suara Lagi
+        <div id="tebak-visual" class="min-h-[84px] md:min-h-[140px] flex items-center justify-center text-5xl md:text-7xl tracking-widest bg-sky-50 rounded-2xl p-3 md:p-5"></div>
+        <h3 id="tebak-question" class="text-base md:text-2xl font-black text-slate-800 leading-snug"></h3>
+        <button onclick="bacakanSoalTebak()" class="inline-flex items-center gap-1.5 px-4 md:px-5 py-2 md:py-2.5 rounded-full bg-sky-100 text-[#1E88E5] text-xs md:text-sm font-extrabold active:scale-95">
+          <i data-lucide="volume-2" class="w-4 h-4 md:w-5 md:h-5"></i> Dengar Suara Lagi
         </button>
-        <div id="tebak-options" class="grid grid-cols-2 gap-3 pt-1"></div>
-        <p id="tebak-feedback" class="min-h-[20px] text-sm font-black"></p>
+        <div id="tebak-options" class="grid grid-cols-2 gap-3 md:gap-4 pt-1"></div>
+        <p id="tebak-feedback" class="min-h-[24px] text-sm md:text-base font-black"></p>
       </div>
     </div>
 
-    <!-- Kontainer Game 3: Papan Gambar & Corat-Coret Ceria -->
-    <div id="game-view-gambar" class="hidden flex-1 flex flex-col p-3 max-w-md w-full mx-auto gap-2.5 overflow-hidden">
+    <!-- Kontainer Game 3: Papan Gambar & Corat-Coret Ceria (Lega di Tablet) -->
+    <div id="game-view-gambar" class="hidden flex-1 flex flex-col p-3 md:p-5 max-w-md md:max-w-4xl lg:max-w-5xl w-full mx-auto gap-2.5 md:gap-3.5 overflow-hidden">
       <!-- Kanvas -->
-      <div class="flex-1 bg-white rounded-2xl border-2 border-sky-200 shadow-xs overflow-hidden relative">
+      <div class="flex-1 bg-white rounded-2xl md:rounded-3xl border-2 border-sky-200 shadow-xs overflow-hidden relative">
         <canvas id="draw-canvas" class="w-full h-full block"></canvas>
       </div>
       <!-- Toolbar Warna & Stempel -->
-      <div class="bg-white rounded-2xl p-3 border border-sky-100 shadow-xs space-y-2.5 shrink-0">
+      <div class="bg-white rounded-2xl p-3 md:p-4 border border-sky-100 shadow-xs space-y-2.5 md:space-y-0 md:flex md:items-center md:justify-between md:gap-4 shrink-0">
         <!-- Pilihan Warna -->
-        <div class="flex items-center justify-between gap-1.5" id="draw-colors"></div>
+        <div class="flex items-center justify-between md:justify-start gap-1.5 md:gap-2.5" id="draw-colors"></div>
         <!-- Pilihan Stempel + Ukuran + Hapus -->
-        <div class="flex items-center justify-between gap-1.5 pt-1 border-t border-slate-100">
-          <div class="flex items-center gap-1" id="draw-stamps"></div>
+        <div class="flex items-center justify-between md:justify-end gap-2 pt-1.5 md:pt-0 border-t md:border-t-0 border-slate-100">
+          <div class="flex items-center gap-1 md:gap-1.5" id="draw-stamps"></div>
           <div class="flex items-center gap-1.5">
-            <button id="btn-brush-size" onclick="toggleBrushSize()" class="px-2.5 py-1.5 rounded-xl bg-sky-50 text-[#1E88E5] text-[11px] font-black">
+            <button id="btn-brush-size" onclick="toggleBrushSize()" class="px-2.5 md:px-3.5 py-1.5 md:py-2 rounded-xl bg-sky-50 text-[#1E88E5] text-[11px] md:text-xs font-black">
               Kuas: Sedang
             </button>
-            <button onclick="clearCanvas()" class="px-2.5 py-1.5 rounded-xl bg-rose-50 text-rose-600 text-[11px] font-black">
+            <button onclick="clearCanvas()" class="px-2.5 md:px-3.5 py-1.5 md:py-2 rounded-xl bg-rose-50 text-rose-600 text-[11px] md:text-xs font-black">
               Hapus
             </button>
           </div>
@@ -131,81 +133,104 @@
   </div>
 
   <!-- LAYAR KUNCI PENUH (Z-50, MENUTUPI VIDEO & GAME SEKETIKA) -->
-  <div id="lock-screen" class="hidden fixed inset-0 bg-gradient-to-b from-rose-500 to-orange-500 z-50 flex flex-col items-center justify-center p-6 text-white text-center">
-    <div class="w-24 h-24 rounded-full bg-white/20 flex items-center justify-center mb-5 animate-bounce">
-      <i data-lucide="lock" class="w-12 h-12 text-white"></i>
+  <div id="lock-screen" class="hidden fixed inset-0 bg-gradient-to-b from-rose-500 to-orange-500 z-50 flex flex-col items-center justify-center p-6 md:p-10 text-white text-center">
+    <div class="w-24 h-24 md:w-32 md:h-32 rounded-full bg-white/20 flex items-center justify-center mb-5 animate-bounce">
+      <i data-lucide="lock" class="w-12 h-12 md:w-16 md:h-16 text-white"></i>
     </div>
-    <h1 id="lock-title" class="text-2xl font-black mb-2">Waktu Gadget Selesai!</h1>
-    <p id="lock-subtitle" class="text-sm font-semibold text-white/90 max-w-xs leading-relaxed mb-6">
+    <h1 id="lock-title" class="text-2xl md:text-4xl font-black mb-2 md:mb-3">Waktu Gadget Selesai!</h1>
+    <p id="lock-subtitle" class="text-sm md:text-base font-semibold text-white/90 max-w-xs md:max-w-md leading-relaxed mb-6">
       Hebat sekali hari ini! Sekarang waktunya istirahat dari layar. Yuk ajak Ayah & Bunda bermain aktivitas seru tanpa gadget!
     </p>
-    <div class="bg-white/15 backdrop-blur-sm rounded-2xl px-5 py-3 text-xs font-bold border border-white/25">
+    <div class="bg-white/15 backdrop-blur-sm rounded-2xl px-5 py-3 md:px-6 md:py-3.5 text-xs md:text-sm font-bold border border-white/25">
       Menunggu izin buka kunci / tambah waktu dari HP Orang Tua...
     </div>
   </div>
 
-  <!-- HEADER MODE ANAK -->
-  <header class="bg-white px-4 py-3 shadow-xs border-b border-sky-100 sticky top-0 z-20">
-    <div class="max-w-md mx-auto flex items-center justify-between">
-      <div class="flex items-center gap-2.5">
-        <div class="w-10 h-10 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center font-black text-lg">🌟</div>
+  <!-- HEADER MODE ANAK (OTOMATIS MELEBAR DI TABLET) -->
+  <header class="bg-white px-4 md:px-6 lg:px-8 py-3 md:py-3.5 shadow-xs border-b border-sky-100 sticky top-0 z-20">
+    <div class="max-w-md md:max-w-3xl lg:max-w-5xl mx-auto flex items-center justify-between">
+      <div class="flex items-center gap-2.5 md:gap-3.5">
+        <div class="w-10 h-10 md:w-12 md:h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center font-black text-lg md:text-2xl">🌟</div>
         <div>
-          <p class="text-[10px] font-extrabold text-sky-600 uppercase tracking-wider">Mode Anak Aman</p>
-          <h2 id="child-name-label" class="text-sm font-black text-slate-900 leading-tight">Halo, Ananda!</h2>
+          <div class="flex items-center gap-1.5">
+            <p class="text-[10px] md:text-xs font-extrabold text-sky-600 uppercase tracking-wider">Mode Anak Aman</p>
+            <span id="device-ratio-badge" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[9px] font-extrabold">
+              <span id="device-ratio-text">HP</span>
+            </span>
+          </div>
+          <h2 id="child-name-label" class="text-sm md:text-lg font-black text-slate-900 leading-tight">Halo, Ananda!</h2>
         </div>
       </div>
-      <div id="timer-badge" class="px-3 py-1.5 rounded-2xl bg-[#E3F2FD] text-[#1E88E5] flex items-center gap-1.5 font-black text-xs shadow-xs">
-        <i data-lucide="clock" class="w-4 h-4"></i>
+      <div id="timer-badge" class="px-3 md:px-4 py-1.5 md:py-2 rounded-2xl bg-[#E3F2FD] text-[#1E88E5] flex items-center gap-1.5 font-black text-xs md:text-sm shadow-xs">
+        <i data-lucide="clock" class="w-4 h-4 md:w-5 md:h-5"></i>
         <span id="timer-display">--:--</span>
       </div>
     </div>
   </header>
 
-  <!-- KONTEN UTAMA -->
-  <main class="flex-1 max-w-md w-full mx-auto px-4 py-4 space-y-4">
-    <!-- Bar Sisa Waktu -->
-    <div class="bg-white rounded-2xl p-3.5 border border-sky-100 shadow-xs">
-      <div class="flex items-center justify-between text-xs font-bold mb-1.5">
-        <span class="text-slate-500">Kuota Hari Ini</span>
-        <span id="quota-text" class="text-[#1E88E5] font-extrabold">0 / 60 menit</span>
+  <!-- KONTEN UTAMA (ADAPTIF HP -> TABLET PORTRAIT -> TABLET LANDSCAPE) -->
+  <main class="flex-1 max-w-md md:max-w-3xl lg:max-w-5xl w-full mx-auto px-4 md:px-6 lg:px-8 py-4 md:py-6 space-y-4 md:space-y-5">
+    <!-- Bar Sisa Waktu + Tab Switcher (Menumpuk di HP, Berdampingan di Tablet) -->
+    <div class="grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-4 items-stretch">
+      <!-- Bar Sisa Waktu -->
+      <div class="md:col-span-7 bg-white rounded-2xl p-3.5 md:p-4 border border-sky-100 shadow-xs flex flex-col justify-center">
+        <div class="flex items-center justify-between text-xs md:text-sm font-bold mb-2">
+          <span class="text-slate-500">Kuota Hari Ini</span>
+          <span id="quota-text" class="text-[#1E88E5] font-extrabold">0 / 60 menit</span>
+        </div>
+        <div class="w-full h-2.5 md:h-3 bg-slate-100 rounded-full overflow-hidden">
+          <div id="quota-bar" class="h-full bg-[#1E88E5] rounded-full transition-all duration-500" style="width: 0%"></div>
+        </div>
       </div>
-      <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
-        <div id="quota-bar" class="h-full bg-[#1E88E5] rounded-full transition-all duration-500" style="width: 0%"></div>
+
+      <!-- Tab Switcher: Tontonan vs Game -->
+      <div class="md:col-span-5 grid grid-cols-2 gap-2 bg-white p-1.5 md:p-2 rounded-2xl border border-sky-100 shadow-xs items-center">
+        <button id="tab-video" onclick="pilihTab('video')" class="h-full py-2.5 md:py-3 rounded-xl text-xs md:text-sm font-black flex items-center justify-center gap-1.5 bg-[#1E88E5] text-white shadow-xs transition">
+          <i data-lucide="play-circle" class="w-4 h-4 md:w-5 md:h-5"></i> Tontonan Aman
+        </button>
+        <button id="tab-game" onclick="pilihTab('game')" class="h-full py-2.5 md:py-3 rounded-xl text-xs md:text-sm font-black flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-50 transition">
+          <i data-lucide="gamepad-2" class="w-4 h-4 md:w-5 md:h-5"></i> Main Game
+        </button>
       </div>
     </div>
 
-    <!-- Tab Switcher: Tontonan vs Game -->
-    <div class="grid grid-cols-2 gap-2 bg-white p-1.5 rounded-2xl border border-sky-100 shadow-xs">
-      <button id="tab-video" onclick="pilihTab('video')" class="py-2.5 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 bg-[#1E88E5] text-white shadow-xs transition">
-        <i data-lucide="play-circle" class="w-4 h-4"></i> Tontonan Aman
-      </button>
-      <button id="tab-game" onclick="pilihTab('game')" class="py-2.5 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-50 transition">
-        <i data-lucide="gamepad-2" class="w-4 h-4"></i> Main Game
-      </button>
-    </div>
+    <!-- SECTION VIDEO (OTOMATIS GRID 2-3 KOLOM DI TABLET, ATAU THEATER MODE SAAT DIPUTAR) -->
+    <div id="section-video" class="space-y-3 md:space-y-4">
+      <div id="video-layout-grid" class="grid grid-cols-1 gap-4">
+        <!-- Pemutar Video Aktif -->
+        <div id="video-player-wrapper" class="hidden space-y-2">
+          <div class="bg-black rounded-2xl md:rounded-3xl overflow-hidden shadow-md aspect-video">
+            <iframe id="yt-iframe" class="w-full h-full" src="" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+          </div>
+          <div class="flex items-center justify-between px-1">
+            <p id="playing-video-title" class="text-xs md:text-sm font-black text-slate-800 truncate pr-2"></p>
+            <button onclick="hentikanVideo()" class="shrink-0 px-3 py-1 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-[11px] font-extrabold flex items-center gap-1 transition">
+              <i data-lucide="x" class="w-3.5 h-3.5"></i> Tutup Video
+            </button>
+          </div>
+        </div>
 
-    <!-- SECTION VIDEO -->
-    <div id="section-video" class="space-y-3">
-      <div id="video-player-box" class="hidden bg-black rounded-2xl overflow-hidden shadow-md aspect-video">
-        <iframe id="yt-iframe" class="w-full h-full" src="" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+        <!-- Daftar Video -->
+        <div id="video-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4"></div>
       </div>
-      <div id="video-list" class="space-y-2.5"></div>
     </div>
 
-    <!-- SECTION 3 GAME BUILT-IN -->
+    <!-- SECTION 3 GAME BUILT-IN (1 KOLOM DI HP, 3 KOLOM DI TABLET) -->
     <div id="section-game" class="hidden space-y-3">
-      <div id="game-list" class="space-y-2.5"></div>
+      <div id="game-list" class="grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-4"></div>
     </div>
 
     <!-- Tips App Pinning -->
-    <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 text-xs text-amber-900">
-      <p class="font-extrabold flex items-center gap-1.5 mb-1">
-        <i data-lucide="shield-check" class="w-4 h-4 text-amber-600"></i> Tips Kunci Layar untuk Orang Tua
-      </p>
-      <p class="text-[11px] leading-relaxed text-amber-800">
-        Aktifkan <strong>Sematkan Aplikasi (App Pinning)</strong> di Android atau <strong>Guided Access</strong> di iPhone sebelum menyerahkan HP agar anak tidak keluar ke aplikasi lain.
-      </p>
-      <button onclick="lepasPairing()" class="mt-2.5 text-[10px] font-bold text-amber-700 underline">
+    <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 md:p-4 text-xs text-amber-900 flex flex-col md:flex-row md:items-center md:justify-between gap-2.5">
+      <div>
+        <p class="font-extrabold flex items-center gap-1.5 mb-1">
+          <i data-lucide="shield-check" class="w-4 h-4 text-amber-600"></i> Tips Kunci Layar untuk Orang Tua
+        </p>
+        <p class="text-[11px] md:text-xs leading-relaxed text-amber-800">
+          Aktifkan <strong>Sematkan Aplikasi (App Pinning)</strong> di Android atau <strong>Guided Access</strong> di iPhone/iPad sebelum menyerahkan perangkat agar anak tidak keluar ke aplikasi lain.
+        </p>
+      </div>
+      <button onclick="lepasPairing()" class="self-start md:self-center shrink-0 px-3 py-1.5 rounded-xl bg-amber-100/80 hover:bg-amber-200/80 text-[11px] font-extrabold text-amber-800 transition">
         Ganti / Lepas Kode Keluarga
       </button>
     </div>
@@ -225,6 +250,7 @@
     let keluargaData = null;
     let daftarKonten = [];
     let activeBuiltinGame = null;
+    let activeVideoId = null;
     let detikBerjalan = 0;
     let timerInterval = null;
     let realtimeChannel = null;
@@ -236,6 +262,20 @@
     function getTodayISO() {
       const now = new Date();
       return new Date(now - now.getTimezoneOffset() * 60000).toISOString().split('T')[0];
+    }
+
+    function updateDeviceRatioBadge() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const txt = document.getElementById('device-ratio-text');
+      if (!txt) return;
+      if (w >= 1024) {
+        txt.textContent = 'Mode Tablet Lebar';
+      } else if (w >= 768) {
+        txt.textContent = w > h ? 'Mode Tablet Landscape' : 'Mode Tablet';
+      } else {
+        txt.textContent = 'Mode HP';
+      }
     }
 
     function speakID(text) {
@@ -297,7 +337,7 @@
 
       if (isAnakQrScanning) return;
       statusEl.textContent = 'Membuka kamera... Izinkan akses kamera jika diminta.';
-      statusEl.className = 'text-[11px] font-bold text-slate-500 mt-2';
+      statusEl.className = 'text-[11px] md:text-xs font-bold text-slate-500 mt-2';
 
       try {
         if (!anakQrScanner) {
@@ -316,7 +356,7 @@
       } catch (err) {
         isAnakQrScanning = false;
         statusEl.textContent = 'Kamera tidak dapat diakses. Anda bisa pakai tombol "Dari Galeri" untuk scan foto/screenshot QR.';
-        statusEl.className = 'text-[11px] font-bold text-amber-700 mt-2';
+        statusEl.className = 'text-[11px] md:text-xs font-bold text-amber-700 mt-2';
       }
     }
 
@@ -347,7 +387,7 @@
       }
       if (statusEl) {
         statusEl.textContent = 'Membaca QR dari gambar...';
-        statusEl.className = 'text-[11px] font-bold text-[#1E88E5] mt-2';
+        statusEl.className = 'text-[11px] md:text-xs font-bold text-[#1E88E5] mt-2';
       }
       try {
         if (!anakQrScanner) {
@@ -358,7 +398,7 @@
       } catch (err) {
         if (statusEl) {
           statusEl.textContent = 'QR Code tidak terbaca di gambar tersebut. Pastikan gambar jelas & tidak terpotong.';
-          statusEl.className = 'text-[11px] font-bold text-rose-500 mt-2';
+          statusEl.className = 'text-[11px] md:text-xs font-bold text-rose-500 mt-2';
         }
       } finally {
         inputEl.value = '';
@@ -386,36 +426,82 @@
       document.getElementById('section-video').classList.toggle('hidden', !isVid);
       document.getElementById('section-game').classList.toggle('hidden', isVid);
       document.getElementById('tab-video').className = isVid
-        ? 'py-2.5 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 bg-[#1E88E5] text-white shadow-xs transition'
-        : 'py-2.5 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-50 transition';
+        ? 'h-full py-2.5 md:py-3 rounded-xl text-xs md:text-sm font-black flex items-center justify-center gap-1.5 bg-[#1E88E5] text-white shadow-xs transition'
+        : 'h-full py-2.5 md:py-3 rounded-xl text-xs md:text-sm font-black flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-50 transition';
       document.getElementById('tab-game').className = !isVid
-        ? 'py-2.5 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 bg-emerald-500 text-white shadow-xs transition'
-        : 'py-2.5 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-50 transition';
+        ? 'h-full py-2.5 md:py-3 rounded-xl text-xs md:text-sm font-black flex items-center justify-center gap-1.5 bg-emerald-500 text-white shadow-xs transition'
+        : 'h-full py-2.5 md:py-3 rounded-xl text-xs md:text-sm font-black flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-50 transition';
       if (!isVid) hentikanVideo();
+    }
+
+    function applyVideoLayoutClasses() {
+      const grid = document.getElementById('video-layout-grid');
+      const playerWrap = document.getElementById('video-player-wrapper');
+      const list = document.getElementById('video-list');
+      if (!grid || !playerWrap || !list) return;
+
+      if (activeVideoId) {
+        // Mode Theater di Tablet Lebar (Pemutar di kiri, Playlist di kanan)
+        grid.className = 'grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-start';
+        playerWrap.className = 'lg:col-span-7 xl:col-span-8 space-y-2';
+        list.className = 'lg:col-span-5 xl:col-span-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 gap-2.5 lg:max-h-[460px] lg:overflow-y-auto lg:pr-1';
+      } else {
+        // Mode Galeri Penuh (1 kolom di HP, 2 kolom di Tablet Portrait, 3 kolom di Tablet Landscape)
+        grid.className = 'grid grid-cols-1 gap-4';
+        playerWrap.className = 'hidden space-y-2';
+        list.className = 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4';
+      }
     }
 
     function renderVideoList() {
       const videos = daftarKonten.filter(x => x.tipe === 'video');
       const vContainer = document.getElementById('video-list');
+      applyVideoLayoutClasses();
+
       if (videos.length === 0) {
-        vContainer.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400 font-bold border border-slate-100">Belum ada video pilihan. Orang tua dapat menambahkan link YouTube dari aplikasi Orang Tua.</div>`;
+        vContainer.innerHTML = `<div class="col-span-full bg-white rounded-2xl p-6 md:p-10 text-center text-xs md:text-sm text-slate-400 font-bold border border-slate-100">Belum ada video pilihan. Orang tua dapat menambahkan link YouTube dari aplikasi Orang Tua.</div>`;
       } else {
+        const isTheater = !!activeVideoId;
         vContainer.innerHTML = videos.map(v => {
           const ytId = extractYouTubeId(v.url);
           if (!ytId) return '';
+          const safeTitle = (v.judul || 'Video Anak').replace(/'/g, "\\'");
+          const isCurrent = activeVideoId === ytId;
+
+          if (isTheater) {
+            // Kartu Playlist Ringkas saat sedang menonton
+            return `
+              <div onclick="putarVideo('${ytId}', '${safeTitle}')" class="bg-white p-2.5 rounded-2xl border ${isCurrent ? 'border-[#1E88E5] ring-2 ring-sky-200 bg-sky-50/40' : 'border-slate-100'} shadow-xs flex items-center gap-3 cursor-pointer active:scale-[0.99] transition">
+                <div class="relative w-24 h-16 rounded-xl overflow-hidden bg-slate-200 shrink-0">
+                  <img src="https://img.youtube.com/vi/${ytId}/mqdefault.jpg" class="w-full h-full object-cover" />
+                  <div class="absolute inset-0 bg-black/25 flex items-center justify-center">
+                    <div class="w-7 h-7 rounded-full ${isCurrent ? 'bg-[#1E88E5]' : 'bg-rose-500'} text-white flex items-center justify-center">
+                      <i data-lucide="play" class="w-3.5 h-3.5 fill-white ml-0.5"></i>
+                    </div>
+                  </div>
+                </div>
+                <div class="flex-1 min-w-0">
+                  <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-sky-100 text-sky-700">${v.kategori || 'Video Anak'}</span>
+                  <h4 class="text-xs font-extrabold text-slate-800 mt-1 line-clamp-2">${v.judul}</h4>
+                </div>
+              </div>
+            `;
+          }
+
+          // Kartu Adaptif: Horizontal di HP, Kartu Besar Vertikal di Tablet
           return `
-            <div onclick="putarVideo('${ytId}')" class="bg-white p-2.5 rounded-2xl border border-slate-100 shadow-xs flex items-center gap-3 cursor-pointer active:scale-[0.99] transition">
-              <div class="relative w-24 h-16 rounded-xl overflow-hidden bg-slate-200 shrink-0">
+            <div onclick="putarVideo('${ytId}', '${safeTitle}')" class="bg-white p-2.5 md:p-0 rounded-2xl md:rounded-3xl border border-slate-100 shadow-xs hover:shadow-md flex md:flex-col items-center md:items-stretch gap-3 md:gap-0 overflow-hidden cursor-pointer active:scale-[0.98] transition">
+              <div class="relative w-24 h-16 md:w-full md:h-auto md:aspect-video rounded-xl md:rounded-none overflow-hidden bg-slate-200 shrink-0">
                 <img src="https://img.youtube.com/vi/${ytId}/mqdefault.jpg" class="w-full h-full object-cover" />
-                <div class="absolute inset-0 bg-black/25 flex items-center justify-center">
-                  <div class="w-7 h-7 rounded-full bg-rose-500 text-white flex items-center justify-center">
-                    <i data-lucide="play" class="w-3.5 h-3.5 fill-white ml-0.5"></i>
+                <div class="absolute inset-0 bg-black/20 flex items-center justify-center">
+                  <div class="w-8 h-8 md:w-12 md:h-12 rounded-full bg-rose-500/95 text-white flex items-center justify-center shadow-md">
+                    <i data-lucide="play" class="w-4 h-4 md:w-5 md:h-5 fill-white ml-0.5"></i>
                   </div>
                 </div>
               </div>
-              <div class="flex-1 min-w-0">
-                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-sky-100 text-sky-700">${v.kategori || 'Video Anak'}</span>
-                <h4 class="text-xs font-extrabold text-slate-800 mt-1 line-clamp-2">${v.judul}</h4>
+              <div class="flex-1 min-w-0 md:p-3.5">
+                <span class="text-[10px] md:text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-700">${v.kategori || 'Video Anak'}</span>
+                <h4 class="text-xs md:text-sm font-extrabold text-slate-800 mt-1 md:mt-1.5 line-clamp-2 leading-snug">${v.judul}</h4>
               </div>
             </div>
           `;
@@ -431,26 +517,28 @@
 
       if (allowed.length === 0) {
         gContainer.innerHTML = `
-          <div class="bg-white rounded-2xl p-6 text-center border border-slate-100">
-            <p class="text-2xl mb-1">🌙</p>
-            <p class="text-xs font-black text-slate-700">Menu Game Sedang Diistirahatkan</p>
-            <p class="text-[11px] text-slate-400 mt-1">Ayah & Bunda sedang menyembunyikan game sementara waktu.</p>
+          <div class="col-span-full bg-white rounded-2xl p-6 md:p-10 text-center border border-slate-100">
+            <p class="text-3xl mb-1.5">🌙</p>
+            <p class="text-xs md:text-sm font-black text-slate-700">Menu Game Sedang Diistirahatkan</p>
+            <p class="text-[11px] md:text-xs text-slate-400 mt-1">Ayah & Bunda sedang menyembunyikan game sementara waktu.</p>
           </div>`;
         return;
       }
 
+      // Adaptif: Horizontal di HP, Kartu Besar 3 Kolom di Tablet
       gContainer.innerHTML = allowed.map(g => `
-        <div onclick="bukaBuiltinGame('${g.key}')" class="bg-white p-3 rounded-2xl border border-slate-100 shadow-xs flex items-center gap-3.5 cursor-pointer active:scale-[0.98] transition">
-          <div class="w-16 h-16 rounded-2xl bg-gradient-to-br ${g.color} flex items-center justify-center text-3xl shrink-0 shadow-inner">
+        <div onclick="bukaBuiltinGame('${g.key}')" class="bg-white p-3 md:p-4 rounded-2xl md:rounded-3xl border border-slate-100 shadow-xs hover:shadow-md flex md:flex-col items-center md:items-stretch gap-3.5 md:gap-3 cursor-pointer active:scale-[0.98] transition">
+          <div class="w-16 h-16 md:w-full md:h-32 rounded-2xl bg-gradient-to-br ${g.color} flex items-center justify-center text-3xl md:text-5xl shrink-0 shadow-inner">
             ${g.emoji}
           </div>
-          <div class="flex-1 min-w-0">
-            <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">${g.badge}</span>
-            <h4 class="text-sm font-black text-slate-800 mt-1">${g.title}</h4>
-            <p class="text-[11px] text-slate-500 leading-tight mt-0.5">${g.desc}</p>
+          <div class="flex-1 min-w-0 md:text-center">
+            <span class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700">${g.badge}</span>
+            <h4 class="text-sm md:text-base font-black text-slate-800 mt-1">${g.title}</h4>
+            <p class="text-[11px] md:text-xs text-slate-500 leading-snug mt-0.5">${g.desc}</p>
           </div>
-          <div class="w-9 h-9 rounded-xl bg-emerald-500 text-white flex items-center justify-center shrink-0">
-            <i data-lucide="play" class="w-4 h-4 fill-white ml-0.5"></i>
+          <div class="w-9 h-9 md:w-full md:h-auto md:py-2.5 rounded-xl bg-emerald-500 text-white flex items-center justify-center gap-1.5 shrink-0 font-extrabold text-xs">
+            <i data-lucide="play" class="w-4 h-4 fill-white ml-0.5 md:ml-0"></i>
+            <span class="hidden md:inline">Mainkan</span>
           </div>
         </div>
       `).join('');
@@ -468,19 +556,20 @@
       renderVideoList();
     }
 
-    function putarVideo(ytId) {
+    function putarVideo(ytId, judul = '') {
       if (isTerkunci()) return;
-      const box = document.getElementById('video-player-box');
+      activeVideoId = ytId;
       document.getElementById('yt-iframe').src = `https://www.youtube.com/embed/${ytId}?autoplay=1&rel=0&modestbranding=1`;
-      box.classList.remove('hidden');
-      box.scrollIntoView({ behavior: 'smooth' });
+      document.getElementById('playing-video-title').textContent = judul || 'Sedang Memutar Video';
+      renderVideoList();
+      document.getElementById('video-player-wrapper').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
 
     function hentikanVideo() {
-      const box = document.getElementById('video-player-box');
+      activeVideoId = null;
       const iframe = document.getElementById('yt-iframe');
       if (iframe) iframe.src = '';
-      if (box) box.classList.add('hidden');
+      renderVideoList();
     }
 
     // ==================== KONTROL MODAL GAME BUILT-IN ====================
@@ -524,7 +613,7 @@
     function renderMemoryGrid() {
       const grid = document.getElementById('mem-grid');
       grid.innerHTML = memCards.map((emoji, idx) => `
-        <button id="mcard-${idx}" onclick="flipMemCard(${idx})" class="aspect-square rounded-2xl bg-[#1E88E5] text-white text-3xl font-black shadow-md flex items-center justify-center active:scale-95 transition">
+        <button id="mcard-${idx}" onclick="flipMemCard(${idx})" class="aspect-square rounded-2xl md:rounded-3xl bg-[#1E88E5] text-white text-3xl md:text-5xl font-black shadow-md flex items-center justify-center active:scale-95 transition">
           ❓
         </button>
       `).join('');
@@ -536,7 +625,7 @@
       if (btn.dataset.matched === '1') return;
 
       btn.textContent = memCards[idx];
-      btn.className = 'aspect-square rounded-2xl bg-white border-2 border-amber-300 text-4xl shadow-sm flex items-center justify-center transition';
+      btn.className = 'aspect-square rounded-2xl md:rounded-3xl bg-white border-2 border-amber-300 text-4xl md:text-6xl shadow-sm flex items-center justify-center transition';
       memFlipped.push(idx);
 
       if (memFlipped.length === 2) {
@@ -559,7 +648,7 @@
               const el = document.getElementById(`mcard-${i}`);
               if (el) {
                 el.textContent = '❓';
-                el.className = 'aspect-square rounded-2xl bg-[#1E88E5] text-white text-3xl font-black shadow-md flex items-center justify-center active:scale-95 transition';
+                el.className = 'aspect-square rounded-2xl md:rounded-3xl bg-[#1E88E5] text-white text-3xl md:text-5xl font-black shadow-md flex items-center justify-center active:scale-95 transition';
               }
             });
             memFlipped = [];
@@ -597,7 +686,7 @@
 
       const optBox = document.getElementById('tebak-options');
       optBox.innerHTML = s.opts.map(o => `
-        <button onclick="jawabTebak('${o.l}')" style="${o.bg ? `background:${o.bg};color:white;` : ''}" class="py-4 px-3 rounded-2xl font-black text-base shadow-sm border-2 ${o.bg ? 'border-transparent' : 'bg-sky-50 border-sky-200 text-slate-800'} active:scale-95 transition">
+        <button onclick="jawabTebak('${o.l}')" style="${o.bg ? `background:${o.bg};color:white;` : ''}" class="py-4 md:py-6 px-3 rounded-2xl font-black text-base md:text-xl shadow-sm border-2 ${o.bg ? 'border-transparent' : 'bg-sky-50 border-sky-200 text-slate-800'} active:scale-95 transition">
           ${o.l}
         </button>
       `).join('');
@@ -618,34 +707,51 @@
         tebakStars++;
         document.getElementById('tebak-stars').textContent = `⭐ ${tebakStars}`;
         fb.textContent = '🎉 Benar Sekali! Hebat!';
-        fb.className = 'min-h-[20px] text-sm font-black text-emerald-600';
+        fb.className = 'min-h-[24px] text-sm md:text-base font-black text-emerald-600';
         speakID('Benar sekali! Hebat!');
         setTimeout(() => { tebakIdx++; muatSoalTebak(); }, 1200);
       } else {
         fb.textContent = 'Yuk coba sekali lagi ya! 😊';
-        fb.className = 'min-h-[20px] text-sm font-black text-amber-600';
+        fb.className = 'min-h-[24px] text-sm md:text-base font-black text-amber-600';
         speakID('Yuk coba sekali lagi ya!');
       }
     }
 
-    // ==================== GAME 3: PAPAN GAMBAR CERIA ====================
+    // ==================== GAME 3: PAPAN GAMBAR CERIA (RESPONSIF ROTASI TABLET) ====================
     const DRAW_COLORS = ['#1E293B', '#EF4444', '#F97316', '#EAB308', '#22C55E', '#3B82F6', '#A855F7', '#EC4899'];
     const DRAW_STAMPS = ['⭐', '❤️', '🌈', '🦋', '🌻'];
     let drawCtx = null, isDrawing = false, drawColor = '#EF4444', drawSize = 8, activeStamp = null, drawInitialized = false;
 
-    function initDrawGame() {
+    function resizeDrawCanvasPreserve() {
       const canvas = document.getElementById('draw-canvas');
+      if (!canvas || !canvas.parentElement) return;
       const rect = canvas.parentElement.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+
+      let snapshot = null;
+      if (drawCtx && canvas.width > 0 && canvas.height > 0) {
+        snapshot = canvas.toDataURL();
+      }
       canvas.width = rect.width;
       canvas.height = rect.height;
       drawCtx = canvas.getContext('2d');
       drawCtx.lineCap = 'round';
       drawCtx.lineJoin = 'round';
 
+      if (snapshot) {
+        const img = new Image();
+        img.onload = () => drawCtx.drawImage(img, 0, 0);
+        img.src = snapshot;
+      }
+    }
+
+    function initDrawGame() {
+      resizeDrawCanvasPreserve();
       renderDrawToolbar();
       if (drawInitialized) return;
       drawInitialized = true;
 
+      const canvas = document.getElementById('draw-canvas');
       const getPos = (e) => {
         const r = canvas.getBoundingClientRect();
         const t = e.touches ? e.touches[0] : e;
@@ -656,7 +762,7 @@
         e.preventDefault();
         const p = getPos(e);
         if (activeStamp) {
-          drawCtx.font = '36px sans-serif';
+          drawCtx.font = window.innerWidth >= 768 ? '44px sans-serif' : '36px sans-serif';
           drawCtx.textAlign = 'center';
           drawCtx.textBaseline = 'middle';
           drawCtx.fillText(activeStamp, p.x, p.y);
@@ -689,10 +795,10 @@
 
     function renderDrawToolbar() {
       document.getElementById('draw-colors').innerHTML = DRAW_COLORS.map(c => `
-        <button onclick="pilihWarna('${c}')" style="background:${c}" class="w-8 h-8 rounded-full transition ${(!activeStamp && drawColor === c) ? 'ring-4 ring-sky-300 scale-110' : ''}"></button>
+        <button onclick="pilihWarna('${c}')" style="background:${c}" class="w-8 h-8 md:w-9 md:h-9 rounded-full transition ${(!activeStamp && drawColor === c) ? 'ring-4 ring-sky-300 scale-110' : ''}"></button>
       `).join('');
       document.getElementById('draw-stamps').innerHTML = DRAW_STAMPS.map(st => `
-        <button onclick="pilihStempel('${st}')" class="w-8 h-8 rounded-xl text-lg flex items-center justify-center ${activeStamp === st ? 'bg-amber-100 ring-2 ring-amber-400' : 'bg-slate-50'}">${st}</button>
+        <button onclick="pilihStempel('${st}')" class="w-8 h-8 md:w-9 md:h-9 rounded-xl text-lg md:text-xl flex items-center justify-center ${activeStamp === st ? 'bg-amber-100 ring-2 ring-amber-400' : 'bg-slate-50'}">${st}</button>
       `).join('');
     }
 
@@ -863,8 +969,16 @@
       location.reload();
     }
 
+    window.addEventListener('resize', () => {
+      updateDeviceRatioBadge();
+      if (activeBuiltinGame === 'gambar') {
+        resizeDrawCanvasPreserve();
+      }
+    });
+
     window.onload = () => {
       lucide.createIcons();
+      updateDeviceRatioBadge();
       const params = new URLSearchParams(window.location.search);
       let kode = params.get('kode') ? params.get('kode').trim().toUpperCase() : localStorage.getItem('pdr_anak_kode');
       if (kode) {
