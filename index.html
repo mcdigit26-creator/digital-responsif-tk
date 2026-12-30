@@ -2717,6 +2717,141 @@
         .catch((err) => console.error('Gagal mendaftarkan Service Worker:', err));
     });
   }
+
+  // ==========================================
+    // OBROLAN CERIA ORANG TUA <-> ANAK (OPSI A)
+    // ==========================================
+    let ortuAnakMessages = [];
+    let ortuAnakUnread = 0;
+    let ortuAnakSub = null;
+    let modalObrolanTerbuka = false;
+
+    function updateBadgeSapaAnak() {
+      const b = document.getElementById('ortu-anak-badge');
+      if (!b) return;
+      if (ortuAnakUnread > 0) {
+        b.textContent = ortuAnakUnread > 99 ? '99+' : String(ortuAnakUnread);
+        b.classList.remove('hidden');
+      } else {
+        b.classList.add('hidden');
+      }
+    }
+
+    async function muatObrolanOrtuAnak() {
+      if (!currentKeluargaId) return;
+      const { data } = await db
+        .from('obrolan_keluarga')
+        .select('*')
+        .eq('keluarga_id', currentKeluargaId)
+        .order('created_at', { ascending: true })
+        .limit(60);
+
+      ortuAnakMessages = data || [];
+      ortuAnakUnread = ortuAnakMessages.filter(m => m.pengirim === 'anak' && !m.dibaca_ortu).length;
+      updateBadgeSapaAnak();
+      if (modalObrolanTerbuka) renderObrolanOrtuAnak();
+      subscribeObrolanOrtuAnak();
+    }
+
+    function subscribeObrolanOrtuAnak() {
+      if (ortuAnakSub || !currentKeluargaId) return;
+      ortuAnakSub = db
+        .channel('ortu-obrolan-keluarga')
+        .on('postgres_changes', {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'obrolan_keluarga',
+          filter: `keluarga_id=eq.${currentKeluargaId}`
+        }, (payload) => {
+          const r = payload.new;
+          if (!ortuAnakMessages.some(x => x.id === r.id)) {
+            ortuAnakMessages.push(r);
+          }
+          if (modalObrolanTerbuka) {
+            renderObrolanOrtuAnak();
+            if (r.pengirim === 'anak') tandaiDibacaOrtu();
+          } else if (r.pengirim === 'anak') {
+            ortuAnakUnread++;
+            updateBadgeSapaAnak();
+            showToast(`💌 Pesan dari Anak: "${r.pesan}"`);
+          }
+        })
+        .subscribe();
+    }
+
+    async function tandaiDibacaOrtu() {
+      if (!currentKeluargaId) return;
+      ortuAnakUnread = 0;
+      updateBadgeSapaAnak();
+      await db
+        .from('obrolan_keluarga')
+        .update({ dibaca_ortu: true })
+        .eq('keluarga_id', currentKeluargaId)
+        .eq('pengirim', 'anak')
+        .eq('dibaca_ortu', false);
+    }
+
+    async function bukaObrolanAnak() {
+      if (!currentKeluargaId) { showToast('Masuk akun keluarga terlebih dahulu.'); return; }
+      modalObrolanTerbuka = true;
+      document.getElementById('modal-obrolan-anak').classList.remove('hidden');
+      await muatObrolanOrtuAnak();
+      tandaiDibacaOrtu();
+      renderObrolanOrtuAnak();
+      lucide.createIcons();
+    }
+
+    function tutupObrolanAnak() {
+      modalObrolanTerbuka = false;
+      document.getElementById('modal-obrolan-anak').classList.add('hidden');
+    }
+
+    function renderObrolanOrtuAnak() {
+      const box = document.getElementById('ortu-anak-messages');
+      if (!box) return;
+      if (ortuAnakMessages.length === 0) {
+        box.innerHTML = '<p class="text-xs text-slate-400 text-center mt-10">Belum ada obrolan. Kirim sapaan hangat ke perangkat anak!</p>';
+        return;
+      }
+      box.innerHTML = ortuAnakMessages.map(m => {
+        const isOrtu = m.pengirim === 'ortu';
+        const jam = new Date(m.created_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+        return `
+          <div class="flex flex-col ${isOrtu ? 'items-end' : 'items-start'}">
+            <div class="max-w-[82%] rounded-2xl px-3.5 py-2.5 text-xs shadow-xs ${isOrtu ? 'bg-pink-500 text-white rounded-br-sm' : 'bg-white text-slate-800 border border-pink-100 rounded-bl-sm'}">
+              ${m.stiker ? `<div class="text-xl mb-0.5">${m.stiker}</div>` : ''}
+              <p class="leading-snug">${m.pesan}</p>
+            </div>
+            <span class="text-[10px] text-slate-400 mt-1 px-1">${isOrtu ? 'Anda' : (appState.parental.childName || 'Anak')} &bull; ${jam}</span>
+          </div>
+        `;
+      }).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function kirimPesanCepatKeAnak(teks) {
+      if (!currentKeluargaId || !teks) return;
+      const { data, error } = await db.from('obrolan_keluarga').insert({
+        keluarga_id: currentKeluargaId,
+        pengirim: 'ortu',
+        pesan: teks,
+        dibaca_ortu: true,
+        dibaca_anak: false
+      }).select().single();
+      if (error) { showToast('Gagal mengirim pesan.'); return; }
+      if (data && !ortuAnakMessages.some(x => x.id === data.id)) {
+        ortuAnakMessages.push(data);
+        renderObrolanOrtuAnak();
+      }
+    }
+
+    async function kirimPesanKeAnak() {
+      const inp = document.getElementById('ortu-anak-input');
+      const text = inp ? inp.value.trim() : '';
+      if (!text) return;
+      inp.value = '';
+      await kirimPesanCepatKeAnak(text);
+    }
 </script>
 
   <!-- Modal Konfirmasi Keluar Aplikasi (Fixed Root, Independent of Tailwind/Overflow) -->
@@ -2734,6 +2869,42 @@
       </button>
     </div>
   </div>
+<!-- Tombol Melayang Sapa Anak (Pojok Kanan Bawah di atas Tab Menu) -->
+<button id="btn-sapa-anak-fab" onclick="bukaObrolanAnak()" class="fixed bottom-20 right-4 z-30 bg-pink-500 hover:bg-pink-600 text-white px-3.5 py-2.5 rounded-full shadow-lg flex items-center gap-1.5 text-xs font-extrabold active:scale-95 transition">
+  <i data-lucide="message-circle-heart" class="w-4 h-4"></i>
+  <span>Sapa Anak</span>
+  <span id="ortu-anak-badge" class="hidden min-w-[18px] h-[18px] px-1 rounded-full bg-amber-300 text-slate-900 text-[10px] font-black flex items-center justify-center">0</span>
+</button>
 
+<!-- Modal Ruang Obrolan Orang Tua <-> Anak -->
+<div id="modal-obrolan-anak" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+  <div class="bg-white w-full sm:max-w-md h-[82vh] sm:h-[560px] rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden">
+    <div class="shrink-0 bg-gradient-to-r from-pink-500 to-rose-400 text-white px-4 py-3.5 flex items-center justify-between">
+      <div>
+        <h3 class="text-sm font-black">Sapa &amp; Pesan Ceria ke Anak</h3>
+        <p class="text-[10px] text-pink-100">Pesan Anda otomatis dibacakan suara di perangkat anak</p>
+      </div>
+      <button onclick="tutupObrolanAnak()" class="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+
+    <!-- Daftar Pesan -->
+    <div id="ortu-anak-messages" class="flex-1 min-h-0 overflow-y-auto p-4 space-y-3 bg-pink-50/30"></div>
+
+    <!-- Tombol Kalimat Positif Siap Kirim -->
+    <div class="shrink-0 px-3 pt-2 pb-1.5 bg-white border-t border-slate-100 flex gap-1.5 overflow-x-auto no-scrollbar">
+      <button onclick="kirimPesanCepatKeAnak('5 menit lagi waktu gadget selesai ya, Nak. Habis ini kita main bareng!')" class="shrink-0 px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-extrabold">⏳ 5 mnt lagi selesai</button>
+      <button onclick="kirimPesanCepatKeAnak('Hebat sekali hari ini sudah belajar dengan baik! Bunda sayang kamu ❤️')" class="shrink-0 px-2.5 py-1 rounded-full bg-rose-50 border border-rose-200 text-rose-700 text-[10px] font-extrabold">❤️ Pujian Hebat</button>
+      <button onclick="kirimPesanCepatKeAnak('Yuk istirahat dulu, Bunda sudah siapkan camilan di meja!')" class="shrink-0 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-extrabold">🍽️ Ajak Makan</button>
+    </div>
+
+    <!-- Kolom Ketik Pesan -->
+    <div class="shrink-0 p-3 bg-white flex items-center gap-2">
+      <input id="ortu-anak-input" type="text" placeholder="Tulis pesan hangat untuk anak..." onkeydown="if(event.key==='Enter') kirimPesanKeAnak()" class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-pink-400" />
+      <button onclick="kirimPesanKeAnak()" class="bg-pink-500 hover:bg-pink-600 text-white px-4 py-2.5 rounded-xl text-xs font-extrabold shrink-0 transition">Kirim</button>
+    </div>
+  </div>
+</div>
 </body>
 </html>
