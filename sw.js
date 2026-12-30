@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pengasuhan-digital-v6';
+const CACHE_NAME = 'pengasuhan-digital-v7';
 
 // File inti wajib agar aplikasi langsung terbuka offline
 const CORE_ASSETS = [
