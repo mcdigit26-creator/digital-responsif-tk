@@ -14,6 +14,8 @@
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Supabase JS v2 CDN -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- HTML5 QR Code Scanner CDN -->
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 
   <script>
     tailwind.config = {
@@ -221,6 +223,9 @@
       return tgl === getTodayISO() ? `Hari Ini, ${jam}` : `${tgl}, ${jam}`;
     }
 
+    let loginQrScanner = null;
+    let isQrScanning = false;
+
     function showLoginModal() {
       openModal(`
         <div class="p-6 text-center">
@@ -228,9 +233,30 @@
             <i data-lucide="key-round" class="w-7 h-7"></i>
           </div>
           <h2 class="text-lg font-black text-slate-900">Masuk Akun Keluarga</h2>
-          <p class="text-xs text-slate-500 mt-1 mb-4">Masukkan Kode Keluarga dari Ibu Guru TK Bina Bangsa 2, lalu pilih peran perangkat ini.</p>
+          <p class="text-xs text-slate-500 mt-1 mb-4">Masukkan Kode Keluarga atau scan QR dari akun Orang Tua / Guru TK Bina Bangsa 2.</p>
+
+          <!-- Area Scanner QR (Tersembunyi sampai tombol Scan diklik) -->
+          <div id="qr-scanner-box" class="hidden mb-4 bg-slate-50 border border-slate-200 rounded-2xl p-3">
+            <div id="qr-reader" class="w-full rounded-xl overflow-hidden bg-slate-900 min-h-[210px]"></div>
+            <p id="qr-status" class="text-[11px] font-bold text-slate-500 mt-2">Arahkan kamera ke QR Code Keluarga...</p>
+            <div class="grid grid-cols-2 gap-2 mt-2.5">
+              <label class="py-2 px-2.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-[11px] font-extrabold flex items-center justify-center gap-1 cursor-pointer transition">
+                <i data-lucide="image" class="w-3.5 h-3.5 text-[#1E88E5]"></i> Dari Galeri
+                <input id="qr-file-input" type="file" accept="image/*" class="hidden" onchange="scanQRFromFile(this)" />
+              </label>
+              <button type="button" onclick="tutupScannerQR()" class="py-2 px-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-extrabold flex items-center justify-center gap-1 transition">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i> Tutup Kamera
+              </button>
+            </div>
+          </div>
+
           <input id="login-kode-input" type="text" placeholder="Contoh: TK-001 atau BB2-XXXX" onkeydown="if(event.key==='Enter') submitKodeKeluarga()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-black uppercase text-center tracking-wider focus:outline-none focus:ring-2 focus:ring-[#1E88E5]" />
-          <button onclick="submitKodeKeluarga()" class="w-full mt-3 bg-[#1E88E5] hover:bg-blue-700 text-white font-extrabold py-3 rounded-xl text-xs shadow-sm flex items-center justify-center gap-1.5 active:scale-95 transition">
+
+          <button id="btn-open-qr" type="button" onclick="bukaScannerQR()" class="w-full mt-2.5 bg-purple-50 hover:bg-purple-100 text-[#AB47BC] border border-purple-200 font-extrabold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
+            <i data-lucide="scan-line" class="w-4 h-4"></i> Scan QR Code untuk Login
+          </button>
+
+          <button onclick="submitKodeKeluarga()" class="w-full mt-2.5 bg-[#1E88E5] hover:bg-blue-700 text-white font-extrabold py-3 rounded-xl text-xs shadow-sm flex items-center justify-center gap-1.5 active:scale-95 transition">
             <i data-lucide="user-check" class="w-4 h-4"></i> Masuk sebagai Orang Tua
           </button>
           <button onclick="masukSebagaiAnak()" class="w-full mt-2 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-extrabold py-3 rounded-xl text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
@@ -238,10 +264,137 @@
           </button>
           <a href="./admin.html" class="inline-block mt-4 text-[11px] font-bold text-slate-400 hover:text-[#1E88E5]">Masuk sebagai Admin / Guru →</a>
         </div>
-      `);
+      `, true);
+    }
+
+    function parseKodeDariQR(decodedText) {
+      const raw = (decodedText || '').trim();
+      if (!raw) return { kode: '', isAnak: false };
+      try {
+        const u = new URL(raw);
+        const paramKode = u.searchParams.get('kode');
+        if (paramKode) {
+          return {
+            kode: paramKode.trim().toUpperCase(),
+            isAnak: u.pathname.toLowerCase().includes('anak.html')
+          };
+        }
+      } catch (e) {}
+      const match = raw.match(/[?&]kode=([^&#]+)/i);
+      if (match && match[1]) {
+        return {
+          kode: decodeURIComponent(match[1]).trim().toUpperCase(),
+          isAnak: raw.toLowerCase().includes('anak.html')
+        };
+      }
+      return { kode: raw.toUpperCase(), isAnak: false };
+    }
+
+    async function bukaScannerQR() {
+      const box = document.getElementById('qr-scanner-box');
+      const statusEl = document.getElementById('qr-status');
+      if (!box) return;
+      if (typeof Html5Qrcode === 'undefined') {
+        showToast('Library scanner QR belum termuat. Cek koneksi internet.');
+        return;
+      }
+
+      box.classList.remove('hidden');
+      lucide.createIcons();
+
+      if (isQrScanning) return;
+      statusEl.textContent = 'Membuka kamera... Izinkan akses kamera jika diminta.';
+      statusEl.className = 'text-[11px] font-bold text-slate-500 mt-2';
+
+      try {
+        if (!loginQrScanner) {
+          loginQrScanner = new Html5Qrcode('qr-reader');
+        }
+        isQrScanning = true;
+        await loginQrScanner.start(
+          { facingMode: 'environment' },
+          { fps: 10, qrbox: { width: 200, height: 200 } },
+          (decodedText) => {
+            handleQRDecoded(decodedText);
+          },
+          () => {}
+        );
+        statusEl.textContent = 'Arahkan kamera ke QR Code Keluarga...';
+      } catch (err) {
+        isQrScanning = false;
+        statusEl.textContent = 'Kamera tidak dapat diakses. Anda bisa pakai tombol "Dari Galeri" untuk scan foto/screenshot QR.';
+        statusEl.className = 'text-[11px] font-bold text-amber-700 mt-2';
+      }
+    }
+
+    async function tutupScannerQR() {
+      const box = document.getElementById('qr-scanner-box');
+      if (loginQrScanner && isQrScanning) {
+        try {
+          await loginQrScanner.stop();
+        } catch (e) {}
+      }
+      isQrScanning = false;
+      if (loginQrScanner) {
+        try { loginQrScanner.clear(); } catch (e) {}
+        loginQrScanner = null;
+      }
+      if (box) box.classList.add('hidden');
+    }
+
+    async function scanQRFromFile(inputEl) {
+      const file = inputEl && inputEl.files && inputEl.files[0];
+      if (!file) return;
+      const statusEl = document.getElementById('qr-status');
+      if (typeof Html5Qrcode === 'undefined') {
+        showToast('Library scanner QR belum termuat.');
+        return;
+      }
+      if (isQrScanning && loginQrScanner) {
+        try { await loginQrScanner.stop(); } catch (e) {}
+        isQrScanning = false;
+      }
+      if (statusEl) {
+        statusEl.textContent = 'Membaca QR dari gambar...';
+        statusEl.className = 'text-[11px] font-bold text-[#1E88E5] mt-2';
+      }
+      try {
+        if (!loginQrScanner) {
+          loginQrScanner = new Html5Qrcode('qr-reader');
+        }
+        const decodedText = await loginQrScanner.scanFile(file, true);
+        await handleQRDecoded(decodedText);
+      } catch (err) {
+        if (statusEl) {
+          statusEl.textContent = 'QR Code tidak terbaca di gambar tersebut. Pastikan gambar jelas & tidak terpotong.';
+          statusEl.className = 'text-[11px] font-bold text-rose-500 mt-2';
+        }
+      } finally {
+        inputEl.value = '';
+      }
+    }
+
+    async function handleQRDecoded(decodedText) {
+      await tutupScannerQR();
+      const parsed = parseKodeDariQR(decodedText);
+      if (!parsed.kode) {
+        showToast('QR Code tidak berisi Kode Keluarga yang valid.');
+        return;
+      }
+      const input = document.getElementById('login-kode-input');
+      if (input) input.value = parsed.kode;
+
+      if (parsed.isAnak) {
+        showToast(`QR Mode Anak terbaca (${parsed.kode}). Membuka Mode Anak...`);
+        await masukSebagaiAnak();
+      } else {
+        showToast(`QR terbaca (${parsed.kode}). Memverifikasi akun...`);
+        await submitKodeKeluarga();
+      }
     }
 
     async function masukSebagaiAnak() {
+      await tutupScannerQR();
       const input = document.getElementById('login-kode-input');
       const kode = input ? input.value.trim().toUpperCase() : '';
       if (!kode) {
@@ -258,6 +411,7 @@
     }
 
     async function submitKodeKeluarga() {
+      await tutupScannerQR();
       const input = document.getElementById('login-kode-input');
       const kode = input ? input.value.trim().toUpperCase() : '';
       if (!kode) { showToast('Masukkan Kode Keluarga terlebih dahulu.'); return; }
@@ -981,6 +1135,7 @@
     }
 
     function closeModal(fromPopState = false) {
+      if (typeof tutupScannerQR === 'function') tutupScannerQR();
       const overlay = document.getElementById('modal-overlay');
       if (overlay) overlay.classList.add('hidden');
       if (!fromPopState && window.history.state && window.history.state.pwaStep === 'modal') {
