@@ -62,7 +62,7 @@
   <div id="builtin-game-modal" class="hidden fixed inset-0 bg-sky-50 z-40 flex flex-col">
     <!-- Bar Atas Game -->
     <div class="bg-white px-3 md:px-6 py-2.5 md:py-3.5 border-b border-sky-100 shadow-xs shrink-0">
-      <div class="max-w-md md:max-w-4xl lg:max-w-5xl mx-auto flex items-center justify-between">
+      <div class="max-w-md landscape:max-w-5xl sm:max-w-4xl lg:max-w-5xl mx-auto flex items-center justify-between">
         <button onclick="tutupBuiltinGame()" class="px-3 md:px-4 py-1.5 md:py-2 rounded-xl bg-rose-50 text-rose-600 font-extrabold text-xs md:text-sm flex items-center gap-1.5 active:scale-95">
           <i data-lucide="arrow-left" class="w-4 h-4"></i> Keluar
         </button>
@@ -107,7 +107,7 @@
     </div>
 
     <!-- Kontainer Game 3: Papan Gambar & Corat-Coret Ceria (Lega di Tablet) -->
-    <div id="game-view-gambar" class="hidden flex-1 flex flex-col p-3 md:p-5 max-w-md md:max-w-4xl lg:max-w-5xl w-full mx-auto gap-2.5 md:gap-3.5 overflow-hidden">
+    <div id="game-view-gambar" class="hidden flex-1 flex flex-col p-3 sm:p-5 max-w-md landscape:max-w-5xl sm:max-w-4xl lg:max-w-5xl w-full mx-auto gap-2.5 sm:gap-3.5 overflow-hidden">
       <!-- Kanvas -->
       <div class="flex-1 bg-white rounded-2xl md:rounded-3xl border-2 border-sky-200 shadow-xs overflow-hidden relative">
         <canvas id="draw-canvas" class="w-full h-full block"></canvas>
@@ -148,13 +148,13 @@
 
   <!-- HEADER MODE ANAK (OTOMATIS MELEBAR DI TABLET) -->
   <header class="bg-white px-4 md:px-6 lg:px-8 py-3 md:py-3.5 shadow-xs border-b border-sky-100 sticky top-0 z-20">
-    <div class="max-w-md md:max-w-3xl lg:max-w-5xl mx-auto flex items-center justify-between">
+    <div class="max-w-md landscape:max-w-5xl sm:max-w-3xl lg:max-w-5xl mx-auto flex items-center justify-between">
       <div class="flex items-center gap-2.5 md:gap-3.5">
         <div class="w-10 h-10 md:w-12 md:h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center font-black text-lg md:text-2xl">🌟</div>
         <div>
           <div class="flex items-center gap-1.5">
             <p class="text-[10px] md:text-xs font-extrabold text-sky-600 uppercase tracking-wider">Mode Anak Aman</p>
-            <span id="device-ratio-badge" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[9px] font-extrabold">
+            <span id="device-ratio-badge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[9px] font-extrabold">
               <span id="device-ratio-text">HP</span>
             </span>
           </div>
@@ -169,11 +169,11 @@
   </header>
 
   <!-- KONTEN UTAMA (ADAPTIF HP -> TABLET PORTRAIT -> TABLET LANDSCAPE) -->
-  <main class="flex-1 max-w-md md:max-w-3xl lg:max-w-5xl w-full mx-auto px-4 md:px-6 lg:px-8 py-4 md:py-6 space-y-4 md:space-y-5">
+  <main class="flex-1 max-w-md landscape:max-w-5xl sm:max-w-3xl lg:max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-5 space-y-3 sm:space-y-5">
     <!-- Bar Sisa Waktu + Tab Switcher (Menumpuk di HP, Berdampingan di Tablet) -->
-    <div class="grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-4 items-stretch">
+    <div class="grid grid-cols-1 landscape:grid-cols-12 sm:grid-cols-12 gap-3 sm:gap-4 items-stretch">
       <!-- Bar Sisa Waktu -->
-      <div class="md:col-span-7 bg-white rounded-2xl p-3.5 md:p-4 border border-sky-100 shadow-xs flex flex-col justify-center">
+      <div class="landscape:col-span-7 sm:col-span-7 bg-white rounded-2xl p-3.5 sm:p-4 border border-sky-100 shadow-xs flex flex-col justify-center">
         <div class="flex items-center justify-between text-xs md:text-sm font-bold mb-2">
           <span class="text-slate-500">Kuota Hari Ini</span>
           <span id="quota-text" class="text-[#1E88E5] font-extrabold">0 / 60 menit</span>
@@ -184,7 +184,7 @@
       </div>
 
       <!-- Tab Switcher: Tontonan vs Game -->
-      <div class="md:col-span-5 grid grid-cols-2 gap-2 bg-white p-1.5 md:p-2 rounded-2xl border border-sky-100 shadow-xs items-center">
+      <div class="landscape:col-span-5 sm:col-span-5 grid grid-cols-2 gap-2 bg-white p-1.5 sm:p-2 rounded-2xl border border-sky-100 shadow-xs items-center">
         <button id="tab-video" onclick="pilihTab('video')" class="h-full py-2.5 md:py-3 rounded-xl text-xs md:text-sm font-black flex items-center justify-center gap-1.5 bg-[#1E88E5] text-white shadow-xs transition">
           <i data-lucide="play-circle" class="w-4 h-4 md:w-5 md:h-5"></i> Tontonan Aman
         </button>
@@ -211,17 +211,17 @@
         </div>
 
         <!-- Daftar Video -->
-        <div id="video-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4"></div>
+        <div id="video-list" class="grid grid-cols-1 landscape:grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4"></div>
       </div>
     </div>
 
     <!-- SECTION 3 GAME BUILT-IN (1 KOLOM DI HP, 3 KOLOM DI TABLET) -->
     <div id="section-game" class="hidden space-y-3">
-      <div id="game-list" class="grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-4"></div>
+      <div id="game-list" class="grid grid-cols-1 landscape:grid-cols-3 sm:grid-cols-3 gap-3 sm:gap-4"></div>
     </div>
 
     <!-- Tips App Pinning -->
-    <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 md:p-4 text-xs text-amber-900 flex flex-col md:flex-row md:items-center md:justify-between gap-2.5">
+    <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 sm:p-4 text-xs text-amber-900 flex flex-col landscape:flex-row sm:flex-row landscape:items-center sm:items-center justify-between gap-2.5">
       <div>
         <p class="font-extrabold flex items-center gap-1.5 mb-1">
           <i data-lucide="shield-check" class="w-4 h-4 text-amber-600"></i> Tips Kunci Layar untuk Orang Tua
@@ -267,12 +267,15 @@
     function updateDeviceRatioBadge() {
       const w = window.innerWidth;
       const h = window.innerHeight;
+      const isLandscape = w > h;
       const txt = document.getElementById('device-ratio-text');
       if (!txt) return;
       if (w >= 1024) {
         txt.textContent = 'Mode Tablet Lebar';
-      } else if (w >= 768) {
-        txt.textContent = w > h ? 'Mode Tablet Landscape' : 'Mode Tablet';
+      } else if (isLandscape) {
+        txt.textContent = h < 520 ? 'Mode HP Landscape' : 'Mode Tablet Landscape';
+      } else if (w >= 640) {
+        txt.textContent = 'Mode Tablet';
       } else {
         txt.textContent = 'Mode HP';
       }
@@ -441,15 +444,15 @@
       if (!grid || !playerWrap || !list) return;
 
       if (activeVideoId) {
-        // Mode Theater di Tablet Lebar (Pemutar di kiri, Playlist di kanan)
-        grid.className = 'grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-start';
-        playerWrap.className = 'lg:col-span-7 xl:col-span-8 space-y-2';
-        list.className = 'lg:col-span-5 xl:col-span-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 gap-2.5 lg:max-h-[460px] lg:overflow-y-auto lg:pr-1';
+        // Mode Theater di HP Landscape & Tablet (Pemutar di kiri, Playlist di kanan)
+        grid.className = 'grid grid-cols-1 landscape:grid-cols-12 lg:grid-cols-12 gap-4 items-start';
+        playerWrap.className = 'landscape:col-span-7 lg:col-span-7 xl:col-span-8 space-y-2';
+        list.className = 'landscape:col-span-5 lg:col-span-5 xl:col-span-4 grid grid-cols-1 gap-2.5 landscape:max-h-[300px] lg:max-h-[460px] landscape:overflow-y-auto lg:overflow-y-auto pr-1';
       } else {
-        // Mode Galeri Penuh (1 kolom di HP, 2 kolom di Tablet Portrait, 3 kolom di Tablet Landscape)
+        // Mode Galeri Penuh (1 kolom HP Portrait, 2 kolom HP Landscape/Tablet, 3 kolom Layar Lebar)
         grid.className = 'grid grid-cols-1 gap-4';
         playerWrap.className = 'hidden space-y-2';
-        list.className = 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4';
+        list.className = 'grid grid-cols-1 landscape:grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4';
       }
     }
 
@@ -490,8 +493,8 @@
 
           // Kartu Adaptif: Horizontal di HP, Kartu Besar Vertikal di Tablet
           return `
-            <div onclick="putarVideo('${ytId}', '${safeTitle}')" class="bg-white p-2.5 md:p-0 rounded-2xl md:rounded-3xl border border-slate-100 shadow-xs hover:shadow-md flex md:flex-col items-center md:items-stretch gap-3 md:gap-0 overflow-hidden cursor-pointer active:scale-[0.98] transition">
-              <div class="relative w-24 h-16 md:w-full md:h-auto md:aspect-video rounded-xl md:rounded-none overflow-hidden bg-slate-200 shrink-0">
+            <div onclick="putarVideo('${ytId}', '${safeTitle}')" class="bg-white p-2.5 landscape:p-0 sm:p-0 rounded-2xl sm:rounded-3xl border border-slate-100 shadow-xs hover:shadow-md flex landscape:flex-col sm:flex-col items-center landscape:items-stretch sm:items-stretch gap-3 landscape:gap-0 sm:gap-0 overflow-hidden cursor-pointer active:scale-[0.98] transition">
+              <div class="relative w-24 h-16 landscape:w-full sm:w-full landscape:h-auto sm:h-auto landscape:aspect-video sm:aspect-video rounded-xl landscape:rounded-none sm:rounded-none overflow-hidden bg-slate-200 shrink-0">
                 <img src="https://img.youtube.com/vi/${ytId}/mqdefault.jpg" class="w-full h-full object-cover" />
                 <div class="absolute inset-0 bg-black/20 flex items-center justify-center">
                   <div class="w-8 h-8 md:w-12 md:h-12 rounded-full bg-rose-500/95 text-white flex items-center justify-center shadow-md">
@@ -499,7 +502,7 @@
                   </div>
                 </div>
               </div>
-              <div class="flex-1 min-w-0 md:p-3.5">
+              <div class="flex-1 min-w-0 landscape:p-3 sm:p-3.5">
                 <span class="text-[10px] md:text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-700">${v.kategori || 'Video Anak'}</span>
                 <h4 class="text-xs md:text-sm font-extrabold text-slate-800 mt-1 md:mt-1.5 line-clamp-2 leading-snug">${v.judul}</h4>
               </div>
@@ -527,18 +530,18 @@
 
       // Adaptif: Horizontal di HP, Kartu Besar 3 Kolom di Tablet
       gContainer.innerHTML = allowed.map(g => `
-        <div onclick="bukaBuiltinGame('${g.key}')" class="bg-white p-3 md:p-4 rounded-2xl md:rounded-3xl border border-slate-100 shadow-xs hover:shadow-md flex md:flex-col items-center md:items-stretch gap-3.5 md:gap-3 cursor-pointer active:scale-[0.98] transition">
-          <div class="w-16 h-16 md:w-full md:h-32 rounded-2xl bg-gradient-to-br ${g.color} flex items-center justify-center text-3xl md:text-5xl shrink-0 shadow-inner">
+        <div onclick="bukaBuiltinGame('${g.key}')" class="bg-white p-3 sm:p-4 rounded-2xl sm:rounded-3xl border border-slate-100 shadow-xs hover:shadow-md flex landscape:flex-col sm:flex-col items-center landscape:items-stretch sm:items-stretch gap-3.5 landscape:gap-2.5 sm:gap-3 cursor-pointer active:scale-[0.98] transition">
+          <div class="w-16 h-16 landscape:w-full sm:w-full landscape:h-24 sm:h-32 rounded-2xl bg-gradient-to-br ${g.color} flex items-center justify-center text-3xl landscape:text-4xl sm:text-5xl shrink-0 shadow-inner">
             ${g.emoji}
           </div>
-          <div class="flex-1 min-w-0 md:text-center">
+          <div class="flex-1 min-w-0 landscape:text-center sm:text-center">
             <span class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700">${g.badge}</span>
             <h4 class="text-sm md:text-base font-black text-slate-800 mt-1">${g.title}</h4>
             <p class="text-[11px] md:text-xs text-slate-500 leading-snug mt-0.5">${g.desc}</p>
           </div>
-          <div class="w-9 h-9 md:w-full md:h-auto md:py-2.5 rounded-xl bg-emerald-500 text-white flex items-center justify-center gap-1.5 shrink-0 font-extrabold text-xs">
+          <div class="w-9 h-9 landscape:w-full sm:w-full landscape:h-auto sm:h-auto landscape:py-2 sm:py-2.5 rounded-xl bg-emerald-500 text-white flex items-center justify-center gap-1.5 shrink-0 font-extrabold text-xs">
             <i data-lucide="play" class="w-4 h-4 fill-white ml-0.5 md:ml-0"></i>
-            <span class="hidden md:inline">Mainkan</span>
+            <span class="hidden landscape:inline sm:inline">Mainkan</span>
           </div>
         </div>
       `).join('');

@@ -92,10 +92,10 @@
 <link rel="apple-touch-icon" href="./icon-192.png">
 
 </head>
-<body class="min-h-screen bg-gradient-to-br from-[#E3F2FD] via-[#F5FAFF] to-[#FFF8E1] text-slate-800 flex flex-col items-center justify-center sm:py-6 sm:px-4">
+<body class="min-h-screen bg-gradient-to-br from-[#E3F2FD] via-[#F5FAFF] to-[#FFF8E1] text-slate-800 flex flex-col items-center justify-center lg:py-6 lg:px-4">
 
   <!-- Desktop Viewport Switcher (Only visible on sm+ screens) -->
-  <div id="desktop-controls" class="hidden sm:flex items-center justify-between w-full max-w-[420px] mb-3 px-2 transition-all duration-300">
+  <div id="desktop-controls" class="hidden lg:flex items-center justify-between w-full max-w-[420px] mb-3 px-2 transition-all duration-300">
     <div class="flex items-center gap-2 text-xs font-semibold text-slate-600">
       <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
       <span>Pratinjau Interaktif</span>
@@ -111,10 +111,10 @@
   </div>
 
   <!-- Main App Shell (Phone Frame on Desktop, Fullscreen on Mobile) -->
-  <div id="app-shell" class="relative w-full h-screen sm:h-[820px] sm:max-h-[90vh] sm:max-w-[420px] bg-[#F8FBFF] sm:rounded-[36px] sm:shadow-[0_24px_60px_-15px_rgba(30,136,229,0.22)] sm:border-[8px] sm:border-slate-900/90 flex flex-col overflow-hidden transition-all duration-300">
+  <div id="app-shell" class="relative w-full h-[100dvh] lg:h-[820px] lg:max-h-[90vh] lg:max-w-[420px] bg-[#F8FBFF] lg:rounded-[36px] lg:shadow-[0_24px_60px_-15px_rgba(30,136,229,0.22)] lg:border-[8px] lg:border-slate-900/90 flex flex-col overflow-hidden transition-all duration-300">
 
     <!-- Simulated Phone Status Bar (Desktop Phone Mode only) -->
-    <div id="phone-status-bar" class="hidden sm:flex items-center justify-between px-6 pt-2.5 pb-1.5 bg-white text-[11px] font-bold text-slate-700 shrink-0 select-none">
+    <div id="phone-status-bar" class="hidden lg:flex items-center justify-between px-6 pt-2.5 pb-1.5 bg-white text-[11px] font-bold text-slate-700 shrink-0 select-none">
       <span>10:00</span>
       <div class="w-20 h-4 bg-slate-900 rounded-full mx-auto"></div>
       <div class="flex items-center gap-1.5">
@@ -1061,19 +1061,19 @@
       const btnFull = document.getElementById('btn-mode-full');
 
       if (mode === 'full') {
-        shell.classList.remove('sm:max-w-[420px]', 'sm:rounded-[36px]', 'sm:border-[8px]', 'sm:h-[820px]');
-        shell.classList.add('sm:max-w-3xl', 'sm:rounded-2xl', 'sm:border', 'sm:border-slate-200', 'sm:h-[88vh]');
+        shell.classList.remove('lg:max-w-[420px]', 'lg:rounded-[36px]', 'lg:border-[8px]', 'lg:h-[820px]');
+        shell.classList.add('lg:max-w-3xl', 'lg:rounded-2xl', 'lg:border', 'lg:border-slate-200', 'lg:h-[88vh]');
         controls.classList.remove('max-w-[420px]');
         controls.classList.add('max-w-3xl');
-        statusBar.classList.add('sm:hidden');
+        statusBar.classList.add('lg:hidden');
         btnFull.className = 'px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 bg-[#1E88E5] text-white transition';
         btnPhone.className = 'px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 text-slate-600 hover:bg-slate-100 transition';
       } else {
-        shell.classList.add('sm:max-w-[420px]', 'sm:rounded-[36px]', 'sm:border-[8px]', 'sm:h-[820px]');
-        shell.classList.remove('sm:max-w-3xl', 'sm:rounded-2xl', 'sm:border', 'sm:border-slate-200', 'sm:h-[88vh]');
+        shell.classList.add('lg:max-w-[420px]', 'lg:rounded-[36px]', 'lg:border-[8px]', 'lg:h-[820px]');
+        shell.classList.remove('lg:max-w-3xl', 'lg:rounded-2xl', 'lg:border', 'lg:border-slate-200', 'lg:h-[88vh]');
         controls.classList.add('max-w-[420px]');
         controls.classList.remove('max-w-3xl');
-        statusBar.classList.remove('sm:hidden');
+        statusBar.classList.remove('lg:hidden');
         btnPhone.className = 'px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 bg-[#1E88E5] text-white transition';
         btnFull.className = 'px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 text-slate-600 hover:bg-slate-100 transition';
       }
@@ -1263,7 +1263,7 @@
             <!-- 6 Main Menu Grid (2 cols x 3 rows) -->
             <div>
               <h3 class="text-sm font-extrabold text-slate-800 mb-3">Menu Utama</h3>
-              <div class="grid grid-cols-2 gap-3">
+              <div class="grid grid-cols-2 landscape:grid-cols-3 md:grid-cols-3 gap-3">
                 <button onclick="openSubView('modul')" class="bg-white p-3.5 rounded-2xl shadow-xs border border-slate-100 flex flex-col items-center text-center gap-2 hover:border-[#1E88E5]/40 active:scale-95 transition">
                   <div class="w-12 h-12 rounded-2xl bg-[#E3F2FD] text-[#1E88E5] flex items-center justify-center">
                     <i data-lucide="book-open-text" class="w-6 h-6"></i>
@@ -1379,7 +1379,7 @@
             </div>
           </div>
 
-          <div class="px-5 pt-4 space-y-3">
+          <div class="px-5 pt-4 grid grid-cols-1 landscape:grid-cols-2 md:grid-cols-2 gap-3">
             ${filtered.map(act => {
               const isDone = appState.completedActivities.includes(act.id);
               return `
