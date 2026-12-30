@@ -197,6 +197,7 @@
     let currentKeluargaId = null;
     let currentOrtuName = 'Ayah & Bunda';
     let chatSubscription = null;
+    let keluargaSubscription = null;
 
     // Cek apakah dibuka dari scan QR / link WA (?kode=BB2-XXXX)
     const urlParams = new URLSearchParams(window.location.search);
@@ -300,18 +301,26 @@
 
         currentKeluargaId = kel.id;
         currentOrtuName = kel.nama_orang_tua;
+        const todayISO = getTodayISO();
+
         appState.parental.childName = `Ananda ${kel.nama_anak}`;
         appState.parental.deviceName = kel.nama_perangkat || 'HP Anak';
         appState.parental.dailyLimit = kel.batas_harian_menit || 60;
+        appState.parental.isLocked = !!kel.status_kunci;
+        appState.parental.extraMinutes = (kel.tanggal_main === todayISO) ? (kel.tambahan_menit || 0) : 0;
+        appState.parental.usedMinutesLive = (kel.tanggal_main === todayISO) ? (kel.menit_terpakai || 0) : 0;
+        appState.parental.lastOnline = kel.anak_online_terakhir || null;
+        appState.parental.izinGame = Object.assign({ memory: true, tebak: true, gambar: true }, kel.izin_game || {});
 
-        const todayISO = getTodayISO();
-
-        const [resJurnal, resCheck, resAkt, resChat] = await Promise.all([
+        const [resJurnal, resCheck, resAkt, resChat, resKonten] = await Promise.all([
           db.from('jurnal_gadget').select('*').eq('keluarga_id', currentKeluargaId).order('created_at', { ascending: false }),
           db.from('checklist_harian').select('*').eq('keluarga_id', currentKeluargaId).eq('tanggal', todayISO),
           db.from('catatan_aktivitas').select('*').eq('keluarga_id', currentKeluargaId),
-          db.from('konsultasi').select('*').eq('keluarga_id', currentKeluargaId).order('created_at', { ascending: true })
+          db.from('konsultasi').select('*').eq('keluarga_id', currentKeluargaId).order('created_at', { ascending: true }),
+          db.from('konten_anak').select('*').or(`keluarga_id.is.null,keluarga_id.eq.${currentKeluargaId}`).eq('tipe', 'video').order('created_at', { ascending: false })
         ]);
+
+        appState.parental.childVideos = resKonten.data || [];
 
         appState.gadgetLogs = (resJurnal.data || []).map(row => ({
           id: row.id,
@@ -343,6 +352,7 @@
 
         render();
         subscribeKonsultasiRealtime(kel.nama_orang_tua);
+        subscribeKeluargaRealtime();
       } catch (e) {
         console.error('Error koneksi Supabase:', e);
       }
@@ -453,13 +463,25 @@
         childName: 'Ananda Arka',
         deviceName: 'Tablet / HP Arka',
         dailyLimit: 60,
+        // Parental Control State
+      parental: {
+        childName: 'Ananda Arka',
+        deviceName: 'Tablet / HP Arka',
+        dailyLimit: 60,
+        isLocked: false,
+        extraMinutes: 0,
+        usedMinutesLive: 0,
+        lastOnline: null,
+        izinGame: { memory: true, tebak: true, gambar: true },
+        childVideos: [],
+        editingVideoId: null,
         apps: [
           { id: 'ytkids', name: 'YouTube Kids', icon: 'youtube', color: 'text-red-500 bg-red-50', status: 'Diizinkan' },
           { id: 'tiktok', name: 'TikTok', icon: 'music-2', color: 'text-slate-800 bg-slate-100', status: 'Diblokir' },
           { id: 'roblox', name: 'Roblox', icon: 'gamepad-2', color: 'text-indigo-600 bg-indigo-50', status: 'Diblokir' },
         ]
       },
-
+        
       // Flashcard State
       flashcardIndex: 0,
       flashcardFlipped: false,
@@ -1966,42 +1988,116 @@
     }
 
     // ---------- SUB-VIEW: ATURAN GADGET & PARENTAL CONTROL ----------
+    function subscribeKeluargaRealtime() {
+      if (keluargaSubscription || !currentKeluargaId) return;
+      keluargaSubscription = db
+        .channel('ortu-keluarga-live')
+        .on('postgres_changes', {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'keluarga',
+          filter: `id=eq.${currentKeluargaId}`
+        }, (payload) => {
+          const kel = payload.new;
+          const todayISO = getTodayISO();
+          appState.parental.dailyLimit = kel.batas_harian_menit || 60;
+          appState.parental.isLocked = !!kel.status_kunci;
+          appState.parental.extraMinutes = (kel.tanggal_main === todayISO) ? (kel.tambahan_menit || 0) : 0;
+          appState.parental.usedMinutesLive = (kel.tanggal_main === todayISO) ? (kel.menit_terpakai || 0) : 0;
+          appState.parental.lastOnline = kel.anak_online_terakhir || null;
+          appState.parental.izinGame = Object.assign({ memory: true, tebak: true, gambar: true }, kel.izin_game || {});
+          if (appState.activeSubView === 'aturan') render();
+        })
+        .subscribe();
+    }
+
+    function extractYouTubeIdParent(url) {
+      if (!url) return null;
+      const clean = url.trim();
+      if (/^[a-zA-Z0-9_-]{11}$/.test(clean)) return clean;
+      const m = clean.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([a-zA-Z0-9_-]{11})/);
+      return m ? m[1] : null;
+    }
+
     function renderAturanView() {
       const p = appState.parental;
+      const totalQuotaToday = Math.max(0, (p.dailyLimit || 60) + (p.extraMinutes || 0));
+      const usedLive = p.usedMinutesLive || 0;
+      const sisaMenit = Math.max(0, totalQuotaToday - usedLive);
+      const isLockedNow = p.isLocked || sisaMenit <= 0;
+      const izin = p.izinGame || { memory: true, tebak: true, gambar: true };
+      const editingVid = p.editingVideoId ? p.childVideos.find(v => v.id === p.editingVideoId) : null;
+
+      const gameItems = [
+        { key: 'memory', name: 'Cocokkan Kartu', desc: 'Memory match hewan & buah', emoji: '🃏' },
+        { key: 'tebak', name: 'Tebak Ceria Bersuara', desc: 'Tebak warna, angka & hewan', emoji: '🔊' },
+        { key: 'gambar', name: 'Papan Gambar Ceria', desc: 'Kanvas warna & stempel lucu', emoji: '🎨' }
+      ];
+
       return `
         <div class="animate-fade-in">
           <div class="bg-[#AB47BC] text-white px-4 py-3.5 flex items-center gap-3 sticky top-0 z-20">
             <button onclick="goBack()" class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center"><i data-lucide="arrow-left" class="w-5 h-5"></i></button>
             <div>
-              <h1 class="text-sm font-extrabold">Aturan Gadget Keluarga</h1>
-              <p class="text-[10px] text-purple-100">Kesepakatan & Jadwal Penggunaan Gadget</p>
+              <h1 class="text-sm font-extrabold">Aturan & Kontrol HP Anak</h1>
+              <p class="text-[10px] text-purple-100">Kontrol Jarak Jauh, Izin Game & Video Anak</p>
             </div>
           </div>
 
-          <div class="px-5 pt-4 space-y-4">
-            <!-- Info Perangkat Anak -->
-            <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-xs">
-              <div class="flex items-center justify-between mb-2">
-                <h3 class="text-xs font-extrabold text-slate-800">Perangkat Anak</h3>
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#E8F5E9] text-[#43A047] flex items-center gap-1">
-                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Pengawasan Aktif
+          <div class="px-5 pt-4 pb-6 space-y-4">
+            <!-- 1. PANEL KONTROL JARAK JAUH HP ANAK -->
+            <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-xs space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
+                  <i data-lucide="radio" class="w-4 h-4 text-[#AB47BC]"></i> Kontrol Jarak Jauh HP Anak
+                </h3>
+                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${isLockedNow ? 'bg-rose-100 text-rose-600' : 'bg-[#E8F5E9] text-[#43A047]'} flex items-center gap-1">
+                  <span class="w-1.5 h-1.5 rounded-full ${isLockedNow ? 'bg-rose-500' : 'bg-emerald-500 animate-pulse'}"></span>
+                  ${p.isLocked ? 'Terkunci Paksa' : (sisaMenit <= 0 ? 'Kuota Habis' : 'Mode Anak Aktif')}
                 </span>
               </div>
-              <div class="flex items-center gap-3 bg-slate-50 p-3 rounded-xl border border-slate-100">
-                <div class="w-10 h-10 rounded-xl bg-[#E3F2FD] text-[#1E88E5] flex items-center justify-center shrink-0">
-                  <i data-lucide="tablet-smartphone" class="w-5 h-5"></i>
+
+              <!-- Info Perangkat & Sisa Waktu Live -->
+              <div class="flex items-center justify-between bg-slate-50 p-3 rounded-xl border border-slate-100">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-10 h-10 rounded-xl bg-[#E3F2FD] text-[#1E88E5] flex items-center justify-center shrink-0">
+                    <i data-lucide="tablet-smartphone" class="w-5 h-5"></i>
+                  </div>
+                  <div>
+                    <p class="text-xs font-extrabold text-slate-800">${p.deviceName}</p>
+                    <p class="text-[10px] text-slate-500">${p.childName} • ${p.lastOnline ? 'Aktif ' + formatTimeLabel(p.lastOnline) : 'Belum terhubung'}</p>
+                  </div>
                 </div>
-                <div>
-                  <p class="text-xs font-extrabold text-slate-800">${p.deviceName}</p>
-                  <p class="text-[10px] text-slate-500">Pemilik: ${p.childName}</p>
+                <div class="text-right">
+                  <p class="text-[10px] font-bold text-slate-400">Sisa Hari Ini</p>
+                  <p class="text-sm font-black ${sisaMenit <= 5 ? 'text-rose-500' : 'text-[#1E88E5]'}">${sisaMenit} mnt</p>
                 </div>
               </div>
+
+              <!-- Tombol Kunci / Buka Kunci Instan -->
+              <button onclick="toggleRemoteLock()" class="w-full py-3 rounded-xl font-extrabold text-xs text-white shadow-sm flex items-center justify-center gap-2 active:scale-[0.98] transition ${p.isLocked ? 'bg-[#43A047] hover:bg-emerald-700' : 'bg-[#EF5350] hover:bg-rose-600'}">
+                <i data-lucide="${p.isLocked ? 'unlock' : 'lock'}" class="w-4 h-4"></i>
+                ${p.isLocked ? 'Buka Kunci HP Anak Sekarang' : 'Kunci HP Anak Sekarang'}
+              </button>
+
+              <!-- Tombol Tambah / Kurangi Waktu Sesi Hari Ini -->
+              <div class="grid grid-cols-3 gap-2">
+                <button onclick="adjustExtraMinutes(-15)" class="py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-[11px] font-extrabold text-slate-700 active:scale-95 transition">- 15 mnt</button>
+                <button onclick="adjustExtraMinutes(15)" class="py-2 rounded-xl bg-[#E3F2FD] hover:bg-blue-100 text-[11px] font-extrabold text-[#1E88E5] active:scale-95 transition">+ 15 mnt</button>
+                <button onclick="resetChildTimerToday()" class="py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-[11px] font-extrabold text-amber-700 active:scale-95 transition">Reset</button>
+              </div>
+              <p class="text-[10px] text-slate-400 text-center">Terpakai: <strong>${usedLive} mnt</strong> dari total kuota hari ini <strong>${totalQuotaToday} mnt</strong>${p.extraMinutes !== 0 ? ` (koreksi ${p.extraMinutes > 0 ? '+' : ''}${p.extraMinutes} mnt)` : ''}.</p>
+
+              <!-- Tombol Pairing Mode Anak -->
+              <button onclick="showChildPairingModal()" class="w-full py-2.5 rounded-xl border border-purple-200 bg-purple-50 hover:bg-purple-100 text-[#AB47BC] text-xs font-extrabold flex items-center justify-center gap-1.5 active:scale-95 transition">
+                <i data-lucide="qr-code" class="w-4 h-4"></i> Hubungkan HP Anak (QR & Link Mode Anak)
+              </button>
             </div>
 
-            <!-- Pengaturan Batas Waktu Harian -->
+            <!-- 2. PENGATURAN BATAS WAKTU HARIAN STANDAR -->
             <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-xs">
               <div class="flex items-center justify-between mb-2">
-                <h3 class="text-xs font-extrabold text-slate-800">Kesepakatan Batas Waktu Harian</h3>
+                <h3 class="text-xs font-extrabold text-slate-800">Batas Waktu Harian Standar</h3>
                 <span class="text-sm font-black text-[#1E88E5]">${p.dailyLimit} Menit</span>
               </div>
               <input type="range" min="15" max="120" step="5" value="${p.dailyLimit}" oninput="updateDailyLimit(this.value)" class="w-full accent-[#1E88E5] cursor-pointer" />
@@ -2011,37 +2107,236 @@
               </div>
             </div>
 
-            <!-- Pengaturan Aplikasi Online Anak -->
-            <div class="hidden bg-white p-4 rounded-2xl border border-slate-100 shadow-xs">
-              <h3 class="text-xs font-extrabold text-slate-800 mb-3">Filter Aplikasi Online Anak</h3>
+            <!-- 3. IZINKAN / SEMBUNYIKAN 3 GAME EDUKASI -->
+            <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-xs">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
+                  <i data-lucide="gamepad-2" class="w-4 h-4 text-emerald-600"></i> Izin Game di Mode Anak
+                </h3>
+                <span class="text-[10px] font-bold text-slate-400">Real-time</span>
+              </div>
               <div class="space-y-2.5">
-                ${p.apps.map(app => {
-                  const statusStyle = app.status === 'Diizinkan'
-                    ? 'bg-[#E8F5E9] text-[#43A047]'
-                    : 'bg-[#FFEBEE] text-[#EF5350]';
+                ${gameItems.map(g => {
+                  const isAllowed = izin[g.key] !== false;
                   return `
                     <div class="flex items-center justify-between py-1.5 border-b border-slate-50 last:border-0">
                       <div class="flex items-center gap-2.5">
-                        <div class="w-8 h-8 rounded-xl ${app.color} flex items-center justify-center">
-                          <i data-lucide="${app.icon}" class="w-4 h-4"></i>
+                        <div class="w-9 h-9 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-center text-lg">${g.emoji}</div>
+                        <div>
+                          <p class="text-xs font-extrabold text-slate-800">${g.name}</p>
+                          <p class="text-[10px] text-slate-400">${g.desc}</p>
                         </div>
-                        <span class="text-xs font-bold text-slate-800">${app.name}</span>
                       </div>
-                      <button onclick="cycleAppStatus('${app.id}')" class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold ${statusStyle} transition active:scale-95">
-                        ${app.status}
+                      <button onclick="toggleGamePermission('${g.key}')" class="px-2.5 py-1.5 rounded-xl text-[10px] font-extrabold transition active:scale-95 ${isAllowed ? 'bg-[#E8F5E9] text-[#43A047]' : 'bg-slate-100 text-slate-500'}">
+                        ${isAllowed ? 'Diizinkan' : 'Disembunyikan'}
                       </button>
                     </div>
                   `;
                 }).join('')}
               </div>
-              <p class="text-[10px] text-slate-400 mt-2">*Ketuk status aplikasi untuk mengubah (Diizinkan / Diblokir).</p>
+            </div>
+
+            <!-- 4. KELOLA VIDEO YOUTUBE RAMAH ANAK -->
+            <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-xs space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
+                  <i data-lucide="youtube" class="w-4 h-4 text-rose-500"></i> Tontonan YouTube Anak
+                </h3>
+                <span class="text-[10px] font-bold text-slate-400">${p.childVideos.length} Video</span>
+              </div>
+
+              <!-- Form Tambah / Edit Video -->
+              <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/70 space-y-2">
+                <p class="text-[11px] font-extrabold text-slate-700">${editingVid ? '✏️ Edit Video Pilihan' : '➕ Tambah Link YouTube Baru'}</p>
+                <input id="cv-title" type="text" value="${editingVid ? editingVid.judul.replace(/"/g, '&quot;') : ''}" placeholder="Judul video (misal: Lagu Balonku)" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#1E88E5]" />
+                <input id="cv-url" type="url" value="${editingVid ? editingVid.url.replace(/"/g, '&quot;') : ''}" placeholder="Tempel link YouTube (youtu.be/... atau youtube.com/...)" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#1E88E5]" />
+                <div class="flex gap-2">
+                  <select id="cv-cat" class="flex-1 bg-white border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#1E88E5]">
+                    ${['Lagu Anak', 'Edukasi TK', 'Dongeng', 'Mengaji / Doa', 'Bahasa Inggris'].map(cat => `
+                      <option value="${cat}" ${editingVid && editingVid.kategori === cat ? 'selected' : ''}>${cat}</option>
+                    `).join('')}
+                  </select>
+                  <button onclick="saveChildVideo()" class="px-4 py-2 rounded-xl bg-[#1E88E5] hover:bg-blue-700 text-white text-xs font-extrabold transition active:scale-95">
+                    ${editingVid ? 'Simpan' : 'Tambah'}
+                  </button>
+                  ${editingVid ? `<button onclick="cancelEditChildVideo()" class="px-3 py-2 rounded-xl bg-slate-200 text-slate-700 text-xs font-bold">Batal</button>` : ''}
+                </div>
+              </div>
+
+              <!-- Daftar Video -->
+              <div class="space-y-2">
+                ${p.childVideos.length === 0 ? `
+                  <p class="text-[11px] text-slate-400 text-center py-3">Belum ada video. Tempel link YouTube ramah anak di atas.</p>
+                ` : p.childVideos.map(v => {
+                  const ytId = extractYouTubeIdParent(v.url);
+                  const isOwn = v.keluarga_id === currentKeluargaId;
+                  return `
+                    <div class="flex items-center gap-2.5 p-2 rounded-xl border border-slate-100 bg-white">
+                      <img src="${ytId ? `https://img.youtube.com/vi/${ytId}/default.jpg` : ''}" class="w-14 h-10 rounded-lg object-cover bg-slate-100 shrink-0" />
+                      <div class="flex-1 min-w-0">
+                        <p class="text-xs font-extrabold text-slate-800 truncate">${v.judul}</p>
+                        <div class="flex items-center gap-1.5 mt-0.5">
+                          <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-sky-50 text-sky-700">${v.kategori || 'Video'}</span>
+                          ${!isOwn ? `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-50 text-amber-700">Bawaan</span>` : ''}
+                        </div>
+                      </div>
+                      ${isOwn ? `
+                        <div class="flex items-center gap-1 shrink-0">
+                          <button onclick="startEditChildVideo('${v.id}')" class="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                          <button onclick="deleteChildVideo('${v.id}')" class="w-7 h-7 rounded-lg bg-rose-50 text-rose-500 flex items-center justify-center"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                        </div>
+                      ` : ''}
+                    </div>
+                  `;
+                }).join('')}
+              </div>
             </div>
           </div>
         </div>
       `;
     }
 
-   async function saveDailyLimitToDB(limitVal) {
+    async function toggleRemoteLock() {
+      if (!currentKeluargaId) return;
+      const nextLock = !appState.parental.isLocked;
+      appState.parental.isLocked = nextLock;
+      render();
+      const { error } = await db.from('keluarga').update({ status_kunci: nextLock }).eq('id', currentKeluargaId);
+      if (error) { showToast('Gagal mengubah status kunci.'); return; }
+      showToast(nextLock ? 'HP Anak berhasil dikunci seketika! 🔒' : 'Kunci HP Anak dibuka kembali 🔓');
+    }
+
+    async function adjustExtraMinutes(delta) {
+      if (!currentKeluargaId) return;
+      const nextExtra = (appState.parental.extraMinutes || 0) + delta;
+      appState.parental.extraMinutes = nextExtra;
+      // Jika orang tua menambah waktu saat terkunci paksa, otomatis buka kunci juga
+      const payload = { tambahan_menit: nextExtra, tanggal_main: getTodayISO() };
+      if (delta > 0 && appState.parental.isLocked) {
+        appState.parental.isLocked = false;
+        payload.status_kunci = false;
+      }
+      render();
+      await db.from('keluarga').update(payload).eq('id', currentKeluargaId);
+      showToast(delta > 0 ? `Waktu ditambah +${delta} menit di HP Anak!` : `Waktu dikurangi ${Math.abs(delta)} menit di HP Anak.`);
+    }
+
+    async function resetChildTimerToday() {
+      if (!currentKeluargaId) return;
+      if (!confirm('Reset hitungan waktu bermain anak hari ini kembali ke 0 menit?')) return;
+      appState.parental.usedMinutesLive = 0;
+      appState.parental.extraMinutes = 0;
+      appState.parental.isLocked = false;
+      render();
+      await db.from('keluarga').update({
+        menit_terpakai: 0,
+        tambahan_menit: 0,
+        status_kunci: false,
+        tanggal_main: getTodayISO()
+      }).eq('id', currentKeluargaId);
+      showToast('Timer HP Anak hari ini berhasil direset ke 0 menit.');
+    }
+
+    function showChildPairingModal() {
+      const baseDir = window.location.origin + window.location.pathname.replace(/[^/]*$/, '');
+      const childUrl = `${baseDir}anak.html?kode=${encodeURIComponent(KODE_KELUARGA_AKTIF)}`;
+      const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(childUrl)}`;
+      openModal(`
+        <div class="p-5 text-center">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-black text-[#AB47BC]">Hubungkan HP Anak</span>
+            <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-600"><i data-lucide="x" class="w-4 h-4"></i></button>
+          </div>
+          <p class="text-xs text-slate-500 mb-3">Scan QR ini di HP anak untuk langsung membuka <strong>Mode Anak</strong> yang terhubung ke akun keluarga Anda.</p>
+          <div class="w-44 h-44 mx-auto p-2 bg-white border border-slate-200 rounded-2xl shadow-xs flex items-center justify-center">
+            <img src="${qrUrl}" alt="QR Mode Anak" class="w-full h-full object-contain rounded-lg" />
+          </div>
+          <p class="mt-3 text-xs font-bold text-slate-600">Kode Keluarga: <span class="px-2 py-0.5 rounded bg-[#E3F2FD] text-[#1E88E5] font-black">${KODE_KELUARGA_AKTIF}</span></p>
+          <button onclick="copyChildLink('${childUrl}')" class="w-full mt-4 bg-[#1E88E5] hover:bg-blue-700 text-white font-extrabold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i> Salin Link Mode Anak
+          </button>
+        </div>
+      `);
+    }
+
+    function copyChildLink(url) {
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(url).then(() => showToast('Link Mode Anak disalin! Kirim ke HP anak.'));
+      } else {
+        prompt('Salin link Mode Anak berikut:', url);
+      }
+    }
+
+    async function toggleGamePermission(gameKey) {
+      if (!currentKeluargaId) return;
+      const current = Object.assign({ memory: true, tebak: true, gambar: true }, appState.parental.izinGame || {});
+      current[gameKey] = !current[gameKey];
+      appState.parental.izinGame = current;
+      render();
+      await db.from('keluarga').update({ izin_game: current }).eq('id', currentKeluargaId);
+      showToast(current[gameKey] ? 'Game diizinkan di Mode Anak ✅' : 'Game disembunyikan dari Mode Anak 🙈');
+    }
+
+    async function refreshChildVideos() {
+      if (!currentKeluargaId) return;
+      const { data } = await db
+        .from('konten_anak')
+        .select('*')
+        .or(`keluarga_id.is.null,keluarga_id.eq.${currentKeluargaId}`)
+        .eq('tipe', 'video')
+        .order('created_at', { ascending: false });
+      appState.parental.childVideos = data || [];
+      render();
+    }
+
+    async function saveChildVideo() {
+      if (!currentKeluargaId) return;
+      const judul = document.getElementById('cv-title').value.trim();
+      const url = document.getElementById('cv-url').value.trim();
+      const kategori = document.getElementById('cv-cat').value;
+
+      if (!judul || !url) { showToast('Judul dan link YouTube wajib diisi.'); return; }
+      if (!extractYouTubeIdParent(url)) { showToast('Link YouTube tidak valid. Gunakan link youtube.com atau youtu.be.'); return; }
+
+      if (appState.parental.editingVideoId) {
+        const { error } = await db.from('konten_anak').update({ judul, url, kategori }).eq('id', appState.parental.editingVideoId);
+        if (error) { showToast('Gagal menyimpan perubahan video.'); return; }
+        appState.parental.editingVideoId = null;
+        showToast('Video anak berhasil diperbarui!');
+      } else {
+        const { error } = await db.from('konten_anak').insert({
+          keluarga_id: currentKeluargaId,
+          tipe: 'video',
+          judul,
+          url,
+          kategori
+        });
+        if (error) { showToast('Gagal menambahkan video.'); return; }
+        showToast('Video baru langsung muncul di HP Anak! 🎬');
+      }
+      await refreshChildVideos();
+    }
+
+    function startEditChildVideo(id) {
+      appState.parental.editingVideoId = id;
+      render();
+    }
+
+    function cancelEditChildVideo() {
+      appState.parental.editingVideoId = null;
+      render();
+    }
+
+    async function deleteChildVideo(id) {
+      if (!confirm('Hapus video ini dari daftar tontonan anak?')) return;
+      const { error } = await db.from('konten_anak').delete().eq('id', id);
+      if (error) { showToast('Gagal menghapus video.'); return; }
+      if (appState.parental.editingVideoId === id) appState.parental.editingVideoId = null;
+      showToast('Video berhasil dihapus.');
+      await refreshChildVideos();
+    }
+
+    async function saveDailyLimitToDB(limitVal) {
       if (!currentKeluargaId) return;
       await db.from('keluarga').update({ batas_harian_menit: limitVal }).eq('id', currentKeluargaId);
     }
@@ -2059,13 +2354,6 @@
       showToast(`Batas waktu diubah menjadi ${next} menit.`);
       render();
       saveDailyLimitToDB(next);
-    }
-
-    function cycleAppStatus(appId) {
-      const app = appState.parental.apps.find(a => a.id === appId);
-      app.status = app.status === 'Diizinkan' ? 'Diblokir' : 'Diizinkan';
-      showToast(`${app.name}: ${app.status}`);
-      render();
     }
     // ==========================================
     // 4. HANDLER TOMBOL BACK & SWIPE BACK HP (HASH-BASED + FIXED MODAL)
