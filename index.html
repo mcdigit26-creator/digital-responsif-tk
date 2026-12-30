@@ -463,11 +463,6 @@
         childName: 'Ananda Arka',
         deviceName: 'Tablet / HP Arka',
         dailyLimit: 60,
-        // Parental Control State
-      parental: {
-        childName: 'Ananda Arka',
-        deviceName: 'Tablet / HP Arka',
-        dailyLimit: 60,
         isLocked: false,
         extraMinutes: 0,
         usedMinutesLive: 0,
@@ -481,7 +476,7 @@
           { id: 'roblox', name: 'Roblox', icon: 'gamepad-2', color: 'text-indigo-600 bg-indigo-50', status: 'Diblokir' },
         ]
       },
-        
+
       // Flashcard State
       flashcardIndex: 0,
       flashcardFlipped: false,
@@ -2210,7 +2205,6 @@
       if (!currentKeluargaId) return;
       const nextExtra = (appState.parental.extraMinutes || 0) + delta;
       appState.parental.extraMinutes = nextExtra;
-      // Jika orang tua menambah waktu saat terkunci paksa, otomatis buka kunci juga
       const payload = { tambahan_menit: nextExtra, tanggal_main: getTodayISO() };
       if (delta > 0 && appState.parental.isLocked) {
         appState.parental.isLocked = false;
@@ -2355,6 +2349,7 @@
       render();
       saveDailyLimitToDB(next);
     }
+
     // ==========================================
     // 4. HANDLER TOMBOL BACK & SWIPE BACK HP (HASH-BASED + FIXED MODAL)
     // ==========================================
