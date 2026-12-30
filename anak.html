@@ -7,6 +7,8 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- HTML5 QR Code Scanner CDN -->
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
   <style>
     body { font-family: 'Nunito', sans-serif; user-select: none; -webkit-user-select: none; }
@@ -15,19 +17,44 @@
 </head>
 <body class="bg-sky-50 text-slate-800 min-h-screen flex flex-col">
 
-  <!-- LAYAR PAIRING -->
-  <div id="pairing-screen" class="hidden fixed inset-0 bg-gradient-to-b from-[#1E88E5] to-sky-400 z-40 flex items-center justify-center p-5">
-    <div class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl text-center">
+  <!-- LAYAR PAIRING (DILENGKAPI SCAN QR CODE + INPUT KODE) -->
+  <div id="pairing-screen" class="hidden fixed inset-0 bg-gradient-to-b from-[#1E88E5] to-sky-400 z-40 flex items-center justify-center p-5 overflow-y-auto">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl text-center my-auto">
       <div class="w-16 h-16 mx-auto rounded-2xl bg-sky-100 text-[#1E88E5] flex items-center justify-center mb-3">
         <i data-lucide="smartphone" class="w-8 h-8"></i>
       </div>
       <h1 class="text-xl font-black text-slate-900">Hubungkan HP Anak</h1>
-      <p class="text-xs text-slate-500 mt-1 mb-5">Masukkan <strong>Kode Keluarga</strong> dari aplikasi Orang Tua untuk mengaktifkan Mode Anak.</p>
-      <input id="input-kode" type="text" placeholder="Contoh: BB2-XXXX" class="w-full bg-slate-50 border-2 border-slate-200 rounded-2xl px-4 py-3 text-center text-base font-black uppercase tracking-widest focus:outline-none focus:border-[#1E88E5]" />
-      <button onclick="prosesPairing()" class="w-full mt-3 bg-[#1E88E5] hover:bg-blue-700 text-white font-extrabold py-3.5 rounded-2xl text-sm shadow-md active:scale-95 transition">
+      <p class="text-xs text-slate-500 mt-1 mb-4">Scan <strong>QR Code</strong> atau masukkan <strong>Kode Keluarga</strong> dari aplikasi Orang Tua untuk mengaktifkan Mode Anak.</p>
+
+      <!-- Area Scanner QR (Muncul saat tombol Scan diklik) -->
+      <div id="anak-qr-scanner-box" class="hidden mb-4 bg-slate-50 border border-slate-200 rounded-2xl p-3">
+        <div id="anak-qr-reader" class="w-full rounded-xl overflow-hidden bg-slate-900 min-h-[210px]"></div>
+        <p id="anak-qr-status" class="text-[11px] font-bold text-slate-500 mt-2">Arahkan kamera ke QR Code dari HP Orang Tua...</p>
+        <div class="grid grid-cols-2 gap-2 mt-2.5">
+          <label class="py-2 px-2.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-[11px] font-extrabold flex items-center justify-center gap-1 cursor-pointer transition">
+            <i data-lucide="image" class="w-3.5 h-3.5 text-[#1E88E5]"></i> Dari Galeri
+            <input id="anak-qr-file-input" type="file" accept="image/*" class="hidden" onchange="scanQRAnakFromFile(this)" />
+          </label>
+          <button type="button" onclick="tutupScannerQRAnak()" class="py-2 px-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-extrabold flex items-center justify-center gap-1 transition">
+            <i data-lucide="x" class="w-3.5 h-3.5"></i> Tutup Kamera
+          </button>
+        </div>
+      </div>
+
+      <input id="input-kode" type="text" placeholder="Contoh: BB2-XXXX" onkeydown="if(event.key==='Enter') prosesPairing()" class="w-full bg-slate-50 border-2 border-slate-200 rounded-2xl px-4 py-3 text-center text-base font-black uppercase tracking-widest focus:outline-none focus:border-[#1E88E5]" />
+
+      <button type="button" onclick="bukaScannerQRAnak()" class="w-full mt-2.5 bg-purple-50 hover:bg-purple-100 text-[#AB47BC] border border-purple-200 font-extrabold py-3 rounded-2xl text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
+        <i data-lucide="scan-line" class="w-4 h-4"></i> Scan QR Code untuk Masuk
+      </button>
+
+      <button onclick="prosesPairing()" class="w-full mt-2.5 bg-[#1E88E5] hover:bg-blue-700 text-white font-extrabold py-3.5 rounded-2xl text-sm shadow-md active:scale-95 transition">
         Hubungkan Perangkat
       </button>
       <p id="pairing-error" class="hidden text-xs font-bold text-rose-500 mt-3"></p>
+
+      <a href="./index.html" class="inline-block mt-4 text-[11px] font-bold text-slate-400 hover:text-[#1E88E5]">
+        ← Kembali ke Halaman Masuk Utama
+      </a>
     </div>
   </div>
 
@@ -202,6 +229,10 @@
     let timerInterval = null;
     let realtimeChannel = null;
 
+    // State Scanner QR Mode Anak
+    let anakQrScanner = null;
+    let isAnakQrScanning = false;
+
     function getTodayISO() {
       const now = new Date();
       return new Date(now - now.getTimezoneOffset() * 60000).toISOString().split('T')[0];
@@ -232,6 +263,124 @@
       return m ? m[1] : null;
     }
 
+    // ==================== SCANNER QR CODE MODE ANAK ====================
+    function parseKodeDariQRAnak(decodedText) {
+      const raw = (decodedText || '').trim();
+      if (!raw) return '';
+      try {
+        const u = new URL(raw);
+        const paramKode = u.searchParams.get('kode');
+        if (paramKode) return paramKode.trim().toUpperCase();
+      } catch (e) {}
+      const match = raw.match(/[?&]kode=([^&#]+)/i);
+      if (match && match[1]) return decodeURIComponent(match[1]).trim().toUpperCase();
+      return raw.toUpperCase();
+    }
+
+    async function bukaScannerQRAnak() {
+      const box = document.getElementById('anak-qr-scanner-box');
+      const statusEl = document.getElementById('anak-qr-status');
+      const errEl = document.getElementById('pairing-error');
+      if (errEl) errEl.classList.add('hidden');
+      if (!box) return;
+
+      if (typeof Html5Qrcode === 'undefined') {
+        if (errEl) {
+          errEl.textContent = 'Library scanner QR belum termuat. Cek koneksi internet.';
+          errEl.classList.remove('hidden');
+        }
+        return;
+      }
+
+      box.classList.remove('hidden');
+      lucide.createIcons();
+
+      if (isAnakQrScanning) return;
+      statusEl.textContent = 'Membuka kamera... Izinkan akses kamera jika diminta.';
+      statusEl.className = 'text-[11px] font-bold text-slate-500 mt-2';
+
+      try {
+        if (!anakQrScanner) {
+          anakQrScanner = new Html5Qrcode('anak-qr-reader');
+        }
+        isAnakQrScanning = true;
+        await anakQrScanner.start(
+          { facingMode: 'environment' },
+          { fps: 10, qrbox: { width: 200, height: 200 } },
+          (decodedText) => {
+            handleQRAnakDecoded(decodedText);
+          },
+          () => {}
+        );
+        statusEl.textContent = 'Arahkan kamera ke QR Code dari HP Orang Tua...';
+      } catch (err) {
+        isAnakQrScanning = false;
+        statusEl.textContent = 'Kamera tidak dapat diakses. Anda bisa pakai tombol "Dari Galeri" untuk scan foto/screenshot QR.';
+        statusEl.className = 'text-[11px] font-bold text-amber-700 mt-2';
+      }
+    }
+
+    async function tutupScannerQRAnak() {
+      const box = document.getElementById('anak-qr-scanner-box');
+      if (anakQrScanner && isAnakQrScanning) {
+        try {
+          await anakQrScanner.stop();
+        } catch (e) {}
+      }
+      isAnakQrScanning = false;
+      if (anakQrScanner) {
+        try { anakQrScanner.clear(); } catch (e) {}
+        anakQrScanner = null;
+      }
+      if (box) box.classList.add('hidden');
+    }
+
+    async function scanQRAnakFromFile(inputEl) {
+      const file = inputEl && inputEl.files && inputEl.files[0];
+      if (!file) return;
+      const statusEl = document.getElementById('anak-qr-status');
+      if (typeof Html5Qrcode === 'undefined') return;
+
+      if (isAnakQrScanning && anakQrScanner) {
+        try { await anakQrScanner.stop(); } catch (e) {}
+        isAnakQrScanning = false;
+      }
+      if (statusEl) {
+        statusEl.textContent = 'Membaca QR dari gambar...';
+        statusEl.className = 'text-[11px] font-bold text-[#1E88E5] mt-2';
+      }
+      try {
+        if (!anakQrScanner) {
+          anakQrScanner = new Html5Qrcode('anak-qr-reader');
+        }
+        const decodedText = await anakQrScanner.scanFile(file, true);
+        await handleQRAnakDecoded(decodedText);
+      } catch (err) {
+        if (statusEl) {
+          statusEl.textContent = 'QR Code tidak terbaca di gambar tersebut. Pastikan gambar jelas & tidak terpotong.';
+          statusEl.className = 'text-[11px] font-bold text-rose-500 mt-2';
+        }
+      } finally {
+        inputEl.value = '';
+      }
+    }
+
+    async function handleQRAnakDecoded(decodedText) {
+      await tutupScannerQRAnak();
+      const kode = parseKodeDariQRAnak(decodedText);
+      const errEl = document.getElementById('pairing-error');
+      if (!kode) {
+        if (errEl) {
+          errEl.textContent = 'QR Code tidak berisi Kode Keluarga yang valid.';
+          errEl.classList.remove('hidden');
+        }
+        return;
+      }
+      document.getElementById('input-kode').value = kode;
+      await prosesPairing();
+    }
+
+    // ==================== KONTEN VIDEO & GAME ====================
     function pilihTab(tab) {
       const isVid = tab === 'video';
       document.getElementById('section-video').classList.toggle('hidden', !isVid);
@@ -594,7 +743,6 @@
       const pct = totalBatas > 0 ? Math.min(100, Math.round((terpakaiMenit / totalBatas) * 100)) : 100;
       document.getElementById('quota-bar').style.width = `${pct}%`;
 
-      // Jika orang tua mematikan game yang sedang dimainkan, langsung tutup
       if (activeBuiltinGame && !getIzinGame()[activeBuiltinGame]) {
         tutupBuiltinGame();
       }
@@ -684,6 +832,7 @@
         await db.from('keluarga').update({ anak_online_terakhir: new Date().toISOString() }).eq('id', data.id);
       }
 
+      await tutupScannerQRAnak();
       document.getElementById('pairing-screen').classList.add('hidden');
       renderGameList();
       await muatKontenAnak();
@@ -694,6 +843,7 @@
     }
 
     async function prosesPairing() {
+      await tutupScannerQRAnak();
       const kode = document.getElementById('input-kode').value.trim().toUpperCase();
       const errEl = document.getElementById('pairing-error');
       if (!kode) { errEl.textContent = 'Masukkan Kode Keluarga terlebih dahulu.'; errEl.classList.remove('hidden'); return; }
