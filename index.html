@@ -16,6 +16,8 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <!-- HTML5 QR Code Scanner CDN -->
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+   <!-- notif -->
+  <script src="./notif-sound.js"></script>
 
   <script>
     tailwind.config = {
@@ -610,12 +612,16 @@
               time: formatTimeLabel(r.created_at),
               text: r.pesan
             });
-
+           
             if (r.pengirim === 'guru') {
+              if (window.playBuiltInNotif) {
+                  window.playBuiltInNotif();
+            } else {
               playNotifSound();
-              if (appState.activeSubView !== 'konsultasi') {
-                unreadChatCount++;
-                showChatBanner(`Pesan dari ${guruConfig.nama}`, r.pesan);
+            }
+            if (appState.activeSubView !== 'konsultasi') {
+              unreadChatCount++;
+              showChatBanner(`Pesan dari ${guruConfig.nama}`, r.pesan);
               }
             }
             render();
@@ -2767,6 +2773,10 @@
           const r = payload.new;
           if (!ortuAnakMessages.some(x => x.id === r.id)) {
             ortuAnakMessages.push(r);
+          }
+          if (window.playBuiltInNotif) window.playBuiltInNotif();
+          if (r.pengirim === 'anak' && window.playBuiltInNotif) {
+            window.playBuiltInNotif();
           }
           if (modalObrolanTerbuka) {
             renderObrolanOrtuAnak();
