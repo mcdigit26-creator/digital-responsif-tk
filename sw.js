@@ -1,9 +1,12 @@
-const CACHE_NAME = 'pengasuhan-digital-v11';
+const CACHE_NAME = 'pengasuhan-digital-v12';
 
 // File inti wajib agar aplikasi langsung terbuka offline
 const CORE_ASSETS = [
   './',
   './index.html',
+  './anak.html',
+  './admin.html',
+  './notif-sound.js',
   './manifest.json',
   './icon-192.png',
   './icon-512.png'
@@ -31,7 +34,7 @@ const CONTENT_ASSETS = [
   './ilustrasi-harian.jpg'
 ];
 
-// Tahap Install: Simpan file inti & aset konten ke cache v2
+// Tahap Install: Simpan file inti & aset konten ke cache
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then(async (cache) => {
@@ -47,7 +50,7 @@ self.addEventListener('install', (event) => {
   self.skipWaiting();
 });
 
-// Tahap Activate: Hapus otomatis cache versi lama (v1)
+// Tahap Activate: Hapus otomatis cache versi lama
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((cacheNames) => {
@@ -77,7 +80,7 @@ self.addEventListener('fetch', (event) => {
         if (networkResponse && (networkResponse.status === 200 || networkResponse.type === 'opaque')) {
           const responseClone = networkResponse.clone();
           caches.open(CACHE_NAME).then((cache) => {
-            cache.put(event.request, responseClone);
+            cache.put(event.request, responseClone).catch(() => {});
           });
         }
         return networkResponse;

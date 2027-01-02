@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Pengasuhan Digital Responsif — App v1.0</title>
+  <link rel="icon" href="./icon-192.png" type="image/png" />
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Plus Jakarta Sans & Nunito -->
@@ -150,9 +151,16 @@
       </button>
     </nav>
 
+    <!-- Tombol Melayang Sapa Anak (Di dalam frame aplikasi, di atas Bottom Nav & di bawah Modal) -->
+    <button id="btn-sapa-anak-fab" onclick="bukaObrolanAnak()" class="absolute bottom-20 right-4 z-20 bg-pink-500 hover:bg-pink-600 text-white px-3.5 py-2.5 rounded-full shadow-lg flex items-center gap-1.5 text-xs font-extrabold active:scale-95 transition">
+      <i data-lucide="message-circle-heart" class="w-4 h-4"></i>
+      <span>Sapa Anak</span>
+      <span id="ortu-anak-badge" class="hidden min-w-[18px] h-[18px] px-1 rounded-full bg-amber-300 text-slate-900 text-[10px] font-black flex items-center justify-center">0</span>
+    </button>
+
     <!-- Full-Screen Modal Overlay (for Articles, Video Player, etc.) -->
-    <div id="modal-overlay" class="hidden absolute inset-0 bg-slate-900/55 backdrop-blur-xs z-40 flex items-center justify-center p-5">
-      <div id="modal-content" class="bg-white w-full max-w-[360px] rounded-3xl max-h-[82%] overflow-y-auto no-scrollbar shadow-2xl animate-fade-in">
+    <div id="modal-overlay" class="hidden absolute inset-0 bg-slate-900/55 backdrop-blur-xs z-40 flex items-center justify-center p-4">
+      <div id="modal-content" class="bg-white w-full max-w-[360px] rounded-3xl max-h-[90%] overflow-y-auto no-scrollbar shadow-2xl animate-fade-in">
         <!-- Modal body injected here -->
       </div>
     </div>
@@ -225,23 +233,45 @@
       return tgl === getTodayISO() ? `Hari Ini, ${jam}` : `${tgl}, ${jam}`;
     }
 
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showLoginError(msg) {
+      const el = document.getElementById('login-error');
+      if (el) {
+        if (msg) {
+          el.textContent = msg;
+          el.classList.remove('hidden');
+        } else {
+          el.classList.add('hidden');
+        }
+      }
+      if (msg) showToast(msg);
+    }
+
     let loginQrScanner = null;
     let isQrScanning = false;
 
     function showLoginModal() {
       openModal(`
-        <div class="p-6 text-center">
-          <div class="w-14 h-14 mx-auto rounded-2xl bg-[#E3F2FD] text-[#1E88E5] flex items-center justify-center mb-3">
-            <i data-lucide="key-round" class="w-7 h-7"></i>
+        <div class="p-5 text-center">
+          <div class="w-12 h-12 mx-auto rounded-2xl bg-[#E3F2FD] text-[#1E88E5] flex items-center justify-center mb-2.5">
+            <i data-lucide="key-round" class="w-6 h-6"></i>
           </div>
           <h2 class="text-lg font-black text-slate-900">Masuk Akun Keluarga</h2>
-          <p class="text-xs text-slate-500 mt-1 mb-4">Masukkan Kode Keluarga atau scan QR dari akun Orang Tua / Guru TK Bina Bangsa 2.</p>
+          <p class="text-xs text-slate-500 mt-1 mb-3.5">Masukkan Kode Keluarga atau scan QR dari akun Orang Tua / Guru TK Bina Bangsa 2.</p>
 
           <!-- Area Scanner QR (Tersembunyi sampai tombol Scan diklik) -->
-          <div id="qr-scanner-box" class="hidden mb-4 bg-slate-50 border border-slate-200 rounded-2xl p-3">
-            <div id="qr-reader" class="w-full rounded-xl overflow-hidden bg-slate-900 min-h-[210px]"></div>
+          <div id="qr-scanner-box" class="hidden mb-3 bg-slate-50 border border-slate-200 rounded-2xl p-2.5">
+            <div id="qr-reader" class="w-full rounded-xl overflow-hidden bg-slate-900 min-h-[170px]"></div>
             <p id="qr-status" class="text-[11px] font-bold text-slate-500 mt-2">Arahkan kamera ke QR Code Keluarga...</p>
-            <div class="grid grid-cols-2 gap-2 mt-2.5">
+            <div class="grid grid-cols-2 gap-2 mt-2">
               <label class="py-2 px-2.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-[11px] font-extrabold flex items-center justify-center gap-1 cursor-pointer transition">
                 <i data-lucide="image" class="w-3.5 h-3.5 text-[#1E88E5]"></i> Dari Galeri
                 <input id="qr-file-input" type="file" accept="image/*" class="hidden" onchange="scanQRFromFile(this)" />
@@ -252,7 +282,8 @@
             </div>
           </div>
 
-          <input id="login-kode-input" type="text" placeholder="Contoh: TK-001 atau BB2-XXXX" onkeydown="if(event.key==='Enter') submitKodeKeluarga()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-black uppercase text-center tracking-wider focus:outline-none focus:ring-2 focus:ring-[#1E88E5]" />
+          <input id="login-kode-input" type="text" placeholder="Contoh: BB2-XXXX" oninput="showLoginError('')" onkeydown="if(event.key==='Enter') submitKodeKeluarga()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-black uppercase text-center tracking-wider placeholder:tracking-normal placeholder:normal-case placeholder:font-semibold placeholder:text-xs focus:outline-none focus:ring-2 focus:ring-[#1E88E5]" />
+          <p id="login-error" class="hidden text-[11px] font-bold text-rose-500 mt-2"></p>
 
           <button id="btn-open-qr" type="button" onclick="bukaScannerQR()" class="w-full mt-2.5 bg-purple-50 hover:bg-purple-100 text-[#AB47BC] border border-purple-200 font-extrabold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
             <i data-lucide="scan-line" class="w-4 h-4"></i> Scan QR Code untuk Login
@@ -264,7 +295,7 @@
           <button onclick="masukSebagaiAnak()" class="w-full mt-2 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-extrabold py-3 rounded-xl text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
             <i data-lucide="baby" class="w-4 h-4 text-amber-600"></i> Masuk sebagai Anak (Mode Anak)
           </button>
-          <a href="./admin.html" class="inline-block mt-4 text-[11px] font-bold text-slate-400 hover:text-[#1E88E5]">Masuk sebagai Admin / Guru →</a>
+          <a href="./admin.html" class="inline-block mt-3.5 text-[11px] font-bold text-slate-400 hover:text-[#1E88E5]">Masuk sebagai Admin / Guru →</a>
         </div>
       `, true);
     }
@@ -405,7 +436,7 @@
       }
       const { data: kel, error } = await db.from('keluarga').select('kode_keluarga').eq('kode_keluarga', kode).single();
       if (error || !kel) {
-        showToast('Kode Keluarga tidak ditemukan. Periksa kembali kode dari Guru.');
+        showLoginError('Kode Keluarga tidak ditemukan. Periksa kembali kode dari Guru.');
         return;
       }
       showToast('Membuka Mode Anak...');
@@ -416,11 +447,11 @@
       await tutupScannerQR();
       const input = document.getElementById('login-kode-input');
       const kode = input ? input.value.trim().toUpperCase() : '';
-      if (!kode) { showToast('Masukkan Kode Keluarga terlebih dahulu.'); return; }
+      if (!kode) { showLoginError('Masukkan Kode Keluarga terlebih dahulu.'); return; }
 
       const { data: kel, error } = await db.from('keluarga').select('kode_keluarga').eq('kode_keluarga', kode).single();
       if (error || !kel) {
-        showToast('Kode Keluarga tidak ditemukan. Periksa kembali kode dari Guru.');
+        showLoginError('Kode Keluarga tidak ditemukan. Periksa kembali kode dari Guru.');
         return;
       }
       KODE_KELUARGA_AKTIF = kel.kode_keluarga;
@@ -442,11 +473,16 @@
       if (!currentKeluargaId) return;
       if (!confirm('Buat ulang Kode & QR baru? Kode lama tidak akan bisa dipakai lagi.')) return;
       const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-      let part = '';
-      for (let i = 0; i < 4; i++) part += chars[Math.floor(Math.random() * chars.length)];
-      const kodeBaru = 'BB2-' + part;
-
-      const { error } = await db.from('keluarga').update({ kode_keluarga: kodeBaru }).eq('id', currentKeluargaId);
+      let kodeBaru = '';
+      let error = null;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        let part = '';
+        for (let i = 0; i < 4; i++) part += chars[Math.floor(Math.random() * chars.length)];
+        kodeBaru = 'BB2-' + part;
+        const res = await db.from('keluarga').update({ kode_keluarga: kodeBaru }).eq('id', currentKeluargaId);
+        error = res.error;
+        if (!error || error.code !== '23505') break;
+      }
       if (error) { showToast('Gagal memperbarui kode. Coba lagi.'); return; }
 
       KODE_KELUARGA_AKTIF = kodeBaru;
@@ -499,6 +535,7 @@
 
         appState.gadgetLogs = (resJurnal.data || []).map(row => ({
           id: row.id,
+          tanggal: row.tanggal,
           date: formatTimeLabel(row.created_at),
           isToday: row.tanggal === todayISO,
           duration: row.durasi_menit,
@@ -520,7 +557,7 @@
         appState.chatMessages = (resChat.data || []).map(r => ({
           id: r.id,
           sender: r.pengirim,
-          name: r.pengirim === 'ortu' ? kel.nama_orang_tua : 'Ibu Sari (Guru TK Bina Bangsa 2)',
+          name: r.pengirim === 'ortu' ? kel.nama_orang_tua : `${guruConfig.nama} (Guru TK Bina Bangsa 2)`,
           time: formatTimeLabel(r.created_at),
           text: r.pesan
         }));
@@ -585,7 +622,7 @@
           if (r.kunci === 'nama_guru' && r.nilai) guruConfig.nama = r.nilai;
           if (r.kunci === 'wa_guru' && r.nilai) guruConfig.wa = r.nilai;
         });
-        render();
+        if (appState.activeSubView === 'konsultasi') render();
       } catch (e) {
         console.error('Gagal muat kontak guru:', e);
       }
@@ -636,7 +673,7 @@
       selectedCategory: 'semua',
       jurnalSubTab: 'monitoring', // 'monitoring' | 'checklist'
       activeInnovationStep: 0,
-      offlineMode: false,
+      offlineMode: localStorage.getItem('pdr_offline_mode') === '1',
 
       // Parental Control State
       parental: {
@@ -1177,14 +1214,17 @@
       updateBottomNav();
       const main = document.getElementById('main-content');
       const bottomNav = document.getElementById('bottom-nav');
+      const sapaFab = document.getElementById('btn-sapa-anak-fab');
       const isChatView = appState.activeSubView === 'konsultasi';
 
       if (isChatView) {
         if (bottomNav) bottomNav.classList.add('hidden');
-          main.className = 'flex-1 min-h-0 overflow-hidden pb-0 flex flex-col relative';
+        if (sapaFab) sapaFab.classList.add('hidden');
+        main.className = 'flex-1 min-h-0 overflow-hidden pb-0 flex flex-col relative';
       } else {
         if (bottomNav) bottomNav.classList.remove('hidden');
-          main.className = 'flex-1 overflow-y-auto no-scrollbar pb-24 relative';
+        if (sapaFab) sapaFab.classList.remove('hidden');
+        main.className = 'flex-1 overflow-y-auto no-scrollbar pb-24 relative';
       }
       if (appState.activeSubView) {
         switch (appState.activeSubView) {
@@ -1223,9 +1263,11 @@
     function renderBeranda() {
       const p = appState.parental;
       const todayUsed = getTodayUsedMinutes();
-      const pct = Math.min(100, Math.round((todayUsed / p.dailyLimit) * 100));
-      const isOverLimit = todayUsed > p.dailyLimit;
+      const limit = p.dailyLimit > 0 ? p.dailyLimit : 60;
+      const pct = Math.min(100, Math.round((todayUsed / limit) * 100));
+      const isOverLimit = todayUsed > limit;
       const activeStep = innovationSteps[appState.activeInnovationStep];
+      const safeChildName = escapeHtml(p.childName);
 
       return `
         <div class="animate-fade-in">
@@ -1258,7 +1300,7 @@
 
             <div class="mt-2">
               <h2 class="text-xl font-black text-slate-900">Selamat Datang, Ayah & Bunda! 👋</h2>
-              <p class="text-xs text-slate-500 mt-0.5">Mari dampingi ${p.childName} bermain & belajar dengan sehat.</p>
+              <p class="text-xs text-slate-500 mt-0.5">Mari dampingi ${safeChildName} bermain & belajar dengan sehat.</p>
             </div>
 
             <!-- Quick Parental Control Summary Card (Sinkron dari Jurnal Monitoring) -->
@@ -1266,12 +1308,12 @@
               <div class="flex items-center justify-between mb-2">
                 <div class="flex items-center gap-2">
                   <i data-lucide="tablet-smartphone" class="w-4 h-4 text-[#FFF59D]"></i>
-                  <span class="text-xs font-bold">Durasi Hari Ini (${p.childName})</span>
+                  <span class="text-xs font-bold">Durasi Hari Ini (${safeChildName})</span>
                 </div>
                 <span class="text-[10px] font-bold bg-white/20 px-2 py-0.5 rounded-full backdrop-blur-xs">${isOverLimit ? 'Melebihi Batas' : 'Dari Jurnal'}</span>
               </div>
               <div class="flex items-end justify-between text-xs mb-1.5">
-                <span class="font-semibold text-blue-50">Tercatat <strong class="text-white text-sm">${todayUsed} / ${p.dailyLimit} mnt</strong></span>
+                <span class="font-semibold text-blue-50">Tercatat <strong class="text-white text-sm">${todayUsed} / ${limit} mnt</strong></span>
                 <span class="font-bold text-[#FFF59D]">${pct}%</span>
               </div>
               <div class="w-full h-2 bg-black/20 rounded-full overflow-hidden">
@@ -1506,7 +1548,7 @@
                 <i data-lucide="pen-line" class="w-4 h-4 text-amber-700"></i>
                 <h3 class="text-sm font-extrabold text-amber-900">Catatan Orang Tua</h3>
               </div>
-              <textarea id="activity-note-input" rows="3" placeholder="Tulis respons atau kemajuan anak saat bermain..." class="w-full bg-white border border-amber-200 rounded-xl p-3 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-400">${savedNote}</textarea>
+              <textarea id="activity-note-input" rows="3" placeholder="Tulis respons atau kemajuan anak saat bermain..." class="w-full bg-white border border-amber-200 rounded-xl p-3 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-400">${escapeHtml(savedNote)}</textarea>
               <div class="flex gap-2 mt-3">
                 <button onclick="saveActivityNote('${act.id}')" class="flex-1 bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold py-2.5 rounded-xl text-xs transition">
                   Simpan Catatan
@@ -1524,33 +1566,50 @@
 
     async function saveActivityNote(id) {
       const val = document.getElementById('activity-note-input').value.trim();
+      const prev = appState.activityNotes[id];
       appState.activityNotes[id] = val;
       if (currentKeluargaId) {
-        await db.from('catatan_aktivitas').upsert({
+        const { error } = await db.from('catatan_aktivitas').upsert({
           keluarga_id: currentKeluargaId,
           activity_slug: id,
           catatan: val,
           selesai: appState.completedActivities.includes(id),
           updated_at: new Date().toISOString()
         }, { onConflict: 'keluarga_id,activity_slug' });
+        if (error) {
+          if (prev !== undefined) appState.activityNotes[id] = prev;
+          else delete appState.activityNotes[id];
+          showToast('Gagal menyimpan catatan. Cek koneksi internet.');
+          return;
+        }
+        showToast('Catatan orang tua tersimpan ke database!');
+        return;
       }
-      showToast('Catatan orang tua tersimpan ke database!');
+      showToast('Catatan disimpan sementara (mode pratinjau).');
     }
 
     async function markActivityComplete(id) {
-      if (!appState.completedActivities.includes(id)) {
+      const alreadyDone = appState.completedActivities.includes(id);
+      if (!alreadyDone) {
         appState.completedActivities.push(id);
       }
       if (currentKeluargaId) {
-        await db.from('catatan_aktivitas').upsert({
+        const { error } = await db.from('catatan_aktivitas').upsert({
           keluarga_id: currentKeluargaId,
           activity_slug: id,
           catatan: appState.activityNotes[id] || '',
           selesai: true,
           updated_at: new Date().toISOString()
         }, { onConflict: 'keluarga_id,activity_slug' });
+        if (error) {
+          if (!alreadyDone) appState.completedActivities = appState.completedActivities.filter(x => x !== id);
+          showToast('Gagal menyimpan status selesai. Cek koneksi internet.');
+          return;
+        }
+        showToast('Hebat! Aktivitas selesai & tersimpan di database 🎉');
+      } else {
+        showToast('Hebat! Aktivitas selesai (mode pratinjau) 🎉');
       }
-      showToast('Hebat! Aktivitas selesai & tersimpan di database 🎉');
       render();
     }
 
@@ -1588,10 +1647,28 @@
                   <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${isOverLimit ? 'bg-[#FFEBEE] text-[#EF5350]' : 'bg-[#E8F5E9] text-[#43A047]'}">${isOverLimit ? 'Melebihi Batas (' + dailyLimit + 'm)' : 'Aman (≤ ' + dailyLimit + 'm)'}</span>
                 </div>
                 <div class="flex items-end justify-between h-24 gap-2 pt-2 px-1">
-                  ${[
-                    { d: 'Sen', v: 40 }, { d: 'Sel', v: 55 }, { d: 'Rab', v: 30 },
-                    { d: 'Kam', v: 45 }, { d: 'Hari Ini', v: todayUsed, active: true }, { d: 'Sab', v: 50 }, { d: 'Min', v: 25 }
-                  ].map(bar => {
+                  ${(() => {
+                    const dayNames = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+                    const bars = [];
+                    if (currentKeluargaId) {
+                      const now = new Date();
+                      for (let offset = 6; offset >= 0; offset--) {
+                        const dt = new Date(now);
+                        dt.setDate(now.getDate() - offset);
+                        const iso = new Date(dt - dt.getTimezoneOffset() * 60000).toISOString().split('T')[0];
+                        const total = appState.gadgetLogs
+                          .filter(l => l.tanggal === iso)
+                          .reduce((sum, l) => sum + (parseInt(l.duration) || 0), 0);
+                        bars.push({ d: offset === 0 ? 'Hari Ini' : dayNames[dt.getDay()], v: total, active: offset === 0 });
+                      }
+                    } else {
+                      bars.push(
+                        { d: 'Sen', v: 40 }, { d: 'Sel', v: 55 }, { d: 'Rab', v: 30 },
+                        { d: 'Kam', v: 45 }, { d: 'Hari Ini', v: todayUsed, active: true }, { d: 'Sab', v: 50 }, { d: 'Min', v: 25 }
+                      );
+                    }
+                    return bars;
+                  })().map(bar => {
                     const barHeight = Math.min(68, Math.max(8, Math.round((bar.v / Math.max(dailyLimit, 60)) * 60)));
                     const barColor = bar.active ? (isOverLimit ? 'bg-[#EF5350]' : 'bg-[#1E88E5]') : 'bg-[#E3F2FD]';
                     const textColor = bar.active ? (isOverLimit ? 'text-[#EF5350]' : 'text-[#1E88E5]') : 'text-slate-400';
@@ -1643,11 +1720,11 @@
                 ${appState.gadgetLogs.map(log => `
                   <div class="bg-white p-3.5 rounded-2xl border border-slate-100 shadow-xs">
                     <div class="flex items-center justify-between mb-1">
-                      <span class="text-[10px] font-bold text-slate-400">${log.date}</span>
-                      <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-[#E3F2FD] text-[#1E88E5]">${log.duration} Menit</span>
+                      <span class="text-[10px] font-bold text-slate-400">${escapeHtml(log.date)}</span>
+                      <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-[#E3F2FD] text-[#1E88E5]">${parseInt(log.duration) || 0} Menit</span>
                     </div>
-                    <h4 class="text-xs font-extrabold text-slate-800">${log.content}</h4>
-                    <p class="text-[11px] text-slate-500 mt-0.5">${log.note}</p>
+                    <h4 class="text-xs font-extrabold text-slate-800">${escapeHtml(log.content)}</h4>
+                    <p class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(log.note)}</p>
                   </div>
                 `).join('')}
               </div>
@@ -1666,12 +1743,12 @@
 
               <div class="space-y-2.5">
                 ${appState.dailyChecklist.map(item => `
-                  <label onclick="toggleChecklist('${item.id}')" class="bg-white p-3.5 rounded-2xl border ${item.done ? 'border-emerald-200 bg-emerald-50/40' : 'border-slate-100'} shadow-xs flex items-center gap-3 cursor-pointer transition">
+                  <button type="button" onclick="toggleChecklist('${item.id}')" class="w-full text-left bg-white p-3.5 rounded-2xl border ${item.done ? 'border-emerald-200 bg-emerald-50/40' : 'border-slate-100'} shadow-xs flex items-center gap-3 cursor-pointer transition">
                     <div class="w-6 h-6 rounded-lg flex items-center justify-center shrink-0 ${item.done ? 'bg-[#43A047] text-white' : 'bg-slate-100 border border-slate-300'}">
                       ${item.done ? '<i data-lucide="check" class="w-4 h-4"></i>' : ''}
                     </div>
-                    <span class="text-xs font-bold ${item.done ? 'text-slate-800 line-through decoration-emerald-500/60' : 'text-slate-700'}">${item.label}</span>
-                  </label>
+                    <span class="text-xs font-bold ${item.done ? 'text-slate-800 line-through decoration-emerald-500/60' : 'text-slate-700'}">${escapeHtml(item.label)}</span>
+                  </button>
                 `).join('')}
               </div>
             `}
@@ -1686,14 +1763,20 @@
     }
 
     async function addGadgetLog() {
-      const duration = parseInt(document.getElementById('log-duration').value) || 15;
+      const rawDur = parseInt(document.getElementById('log-duration').value);
+      if (isNaN(rawDur) || rawDur < 1 || rawDur > 180) {
+        showToast('Durasi harus antara 1 sampai 180 menit.');
+        return;
+      }
+      const duration = rawDur;
       const content = document.getElementById('log-content').value;
       const note = document.getElementById('log-note').value.trim() || 'Didampingi orang tua dengan baik.';
 
       if (currentKeluargaId) {
+        const today = getTodayISO();
         const { data, error } = await db.from('jurnal_gadget').insert({
           keluarga_id: currentKeluargaId,
-          tanggal: getTodayISO(),
+          tanggal: today,
           durasi_menit: duration,
           konten: content,
           didampingi: true,
@@ -1703,6 +1786,7 @@
         if (!error && data) {
           appState.gadgetLogs.unshift({
             id: data.id,
+            tanggal: data.tanggal || today,
             date: formatTimeLabel(data.created_at),
             isToday: true,
             duration: data.durasi_menit,
@@ -1713,8 +1797,10 @@
           render();
           return;
         }
+        showToast('Gagal menyimpan ke database. Cek koneksi internet.');
+        return;
       }
-      showToast('Gagal menyimpan ke database. Cek koneksi internet.');
+      showToast('Masuk akun keluarga terlebih dahulu untuk menyimpan jurnal.');
     }
 
     async function toggleChecklist(id) {
@@ -1724,20 +1810,28 @@
       render();
 
       if (currentKeluargaId) {
-        await db.from('checklist_harian').upsert({
+        const { error } = await db.from('checklist_harian').upsert({
           keluarga_id: currentKeluargaId,
           tanggal: getTodayISO(),
           item_id: id,
           selesai: item.done
         }, { onConflict: 'keluarga_id,tanggal,item_id' });
+        if (error) {
+          item.done = !item.done;
+          render();
+          showToast('Gagal menyimpan checklist. Cek koneksi internet.');
+        }
       }
     }
 
     // ---------- TAB 4: PROFIL ----------
     function renderProfil() {
-      const inisial = currentOrtuName.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+      const safeOrtu = escapeHtml(currentOrtuName);
+      const safeChild = escapeHtml(appState.parental.childName);
+      const safeKode = escapeHtml(KODE_KELUARGA_AKTIF || '-');
+      const inisial = (currentOrtuName || 'AB').split(' ').filter(Boolean).map(w => w[0]).join('').slice(0, 2).toUpperCase() || 'AB';
       const loginUrl = window.location.origin + window.location.pathname + '?kode=' + encodeURIComponent(KODE_KELUARGA_AKTIF);
-      const qrImgUrl = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(loginUrl)}`;
+      const qrImgUrl = KODE_KELUARGA_AKTIF ? `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(loginUrl)}` : '';
 
       return `
         <div class="animate-fade-in">
@@ -1745,11 +1839,11 @@
             <h1 class="text-lg font-black mb-4">Profil Keluarga</h1>
             <div class="bg-white/15 backdrop-blur-md p-4 rounded-2xl border border-white/20 flex items-center gap-3.5">
               <div class="w-14 h-14 rounded-2xl bg-white text-[#1E88E5] flex items-center justify-center font-black text-xl shadow-sm shrink-0">
-                ${inisial}
+                ${escapeHtml(inisial)}
               </div>
               <div>
-                <h2 class="text-base font-black">${currentOrtuName}</h2>
-                <p class="text-xs text-blue-100 font-semibold">Orang Tua • ${appState.parental.childName}</p>
+                <h2 class="text-base font-black">${safeOrtu}</h2>
+                <p class="text-xs text-blue-100 font-semibold">Orang Tua • ${safeChild}</p>
                 <span class="inline-block mt-1 px-2.5 py-0.5 rounded-full bg-[#FFD54F] text-slate-900 text-[10px] font-extrabold">TK Bina Bangsa 2</span>
               </div>
             </div>
@@ -1763,10 +1857,13 @@
                   <h3 class="text-xs font-extrabold text-slate-800">Kode & QR Akses Keluarga</h3>
                   <p class="text-[10px] text-slate-500">Scan QR ini untuk masuk di HP lain / Ayah</p>
                 </div>
-                <span class="px-2.5 py-1 rounded-lg bg-[#E3F2FD] text-[#1E88E5] text-xs font-black tracking-wider">${KODE_KELUARGA_AKTIF || '-'}</span>
+                <span class="px-2.5 py-1 rounded-lg bg-[#E3F2FD] text-[#1E88E5] text-xs font-black tracking-wider">${safeKode}</span>
               </div>
               <div class="w-40 h-40 mx-auto p-2 bg-white border border-slate-200 rounded-2xl shadow-2xs flex items-center justify-center">
-                <img src="${qrImgUrl}" alt="QR Kode Keluarga" class="w-full h-full object-contain rounded-lg" />
+                ${qrImgUrl
+                  ? `<img src="${qrImgUrl}" alt="QR Kode Keluarga" class="w-full h-full object-contain rounded-lg" />`
+                  : `<span class="text-[11px] font-bold text-slate-400">Belum masuk akun</span>`
+                }
               </div>
               <div class="grid grid-cols-2 gap-2 mt-3.5">
                 <button onclick="regenerateKodeQR()" class="py-2 px-3 rounded-xl bg-[#E3F2FD] hover:bg-blue-100 text-[#1E88E5] text-[11px] font-extrabold flex items-center justify-center gap-1.5 transition">
@@ -1817,10 +1914,25 @@
       `;
     }
 
-    function toggleOfflineMode() {
+    async function toggleOfflineMode() {
       appState.offlineMode = !appState.offlineMode;
-      showToast(appState.offlineMode ? 'Materi & aktivitas siap diakses secara Offline!' : 'Mode Offline dinonaktifkan.');
+      localStorage.setItem('pdr_offline_mode', appState.offlineMode ? '1' : '0');
       render();
+      if (appState.offlineMode) {
+        if ('serviceWorker' in navigator) {
+          try {
+            const reg = await navigator.serviceWorker.ready;
+            reg.update();
+            showToast('Materi & aktivitas sedang disiapkan untuk Offline!');
+          } catch (e) {
+            showToast('Mode Offline diaktifkan.');
+          }
+        } else {
+          showToast('Browser tidak mendukung penyimpanan offline otomatis.');
+        }
+      } else {
+        showToast('Mode Offline dinonaktifkan.');
+      }
     }
 
     // ---------- SUB-VIEW: MODUL EDUKASI ----------
@@ -1918,30 +2030,24 @@
                 <div class="relative w-full h-full transition-transform duration-500 transform-style-3d ${appState.flashcardFlipped ? 'rotate-y-180' : ''}">
                   <!-- Sisi Depan -->
                   <div class="absolute inset-0 backface-hidden rounded-3xl border-2 border-pink-200 bg-white shadow-lg overflow-hidden flex flex-col">
-                    <img src="${card.frontImage}" alt="${card.title} Depan" class="w-full h-full object-contain bg-[#FFF8F0]" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
+                    <img src="${card.frontImage}" alt="${escapeHtml(card.title)} Depan" class="w-full h-full object-contain bg-[#FFF8F0]" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
                     <!-- Fallback jika file gambar belum diunggah -->
                     <div class="hidden w-full h-full p-6 bg-gradient-to-b from-pink-50 to-amber-50 flex flex-col items-center justify-center text-center">
-                      <span class="px-3 py-1 rounded-full bg-pink-500 text-white text-[10px] font-extrabold mb-2">KARTU 1 — DEPAN</span>
-                      <h2 class="text-3xl font-black text-pink-600 mb-1">PILIH</h2>
-                      <p class="text-sm font-extrabold text-slate-800 mb-3">Pilih Konten yang Tepat untuk Anak</p>
-                      <p class="text-xs font-semibold text-slate-600 leading-relaxed bg-white/80 p-3 rounded-2xl">Konten yang tepat membantu gadget menjadi media belajar, bukan hanya hiburan.</p>
+                      <span class="px-3 py-1 rounded-full bg-pink-500 text-white text-[10px] font-extrabold mb-2">KARTU ${card.id} — DEPAN</span>
+                      <h2 class="text-2xl font-black text-pink-600 mb-1">${escapeHtml(card.code)}</h2>
+                      <p class="text-sm font-extrabold text-slate-800 mb-3">${escapeHtml(card.subtitle)}</p>
+                      <p class="text-xs font-semibold text-slate-600 leading-relaxed bg-white/80 p-3 rounded-2xl">${escapeHtml(card.audioFront)}</p>
                     </div>
                   </div>
 
                   <!-- Sisi Belakang -->
                   <div class="absolute inset-0 backface-hidden rotate-y-180 rounded-3xl border-2 border-pink-300 bg-white shadow-lg overflow-hidden flex flex-col">
-                    <img src="${card.backImage}" alt="${card.title} Belakang" class="w-full h-full object-contain bg-[#FFF8F0]" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
+                    <img src="${card.backImage}" alt="${escapeHtml(card.title)} Belakang" class="w-full h-full object-contain bg-[#FFF8F0]" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
                     <!-- Fallback jika file gambar belum diunggah -->
-                    <div class="hidden w-full h-full p-5 bg-gradient-to-b from-amber-50 to-pink-50 flex flex-col justify-center text-left space-y-2">
-                      <span class="self-center px-3 py-1 rounded-full bg-pink-500 text-white text-[10px] font-extrabold">KARTU 1 — BELAKANG</span>
-                      <h3 class="text-sm font-black text-slate-800 text-center">Langkah Ibu Memilih Konten</h3>
-                      <ul class="text-[11px] font-semibold text-slate-700 space-y-1 list-disc pl-4">
-                        <li>Pilih konten sesuai usia anak.</li>
-                        <li>Pilih konten yang aman dan bermanfaat.</li>
-                        <li>Hindari konten yang tidak sesuai perkembangan anak.</li>
-                        <li>Periksa dan tonton dulu sebelum diberikan kepada anak.</li>
-                      </ul>
-                      <p class="text-[11px] italic text-blue-800 bg-blue-50 p-2.5 rounded-xl text-center">"Ibu lihat dulu videonya, ya. Kita pilih yang baik untuk adik."</p>
+                    <div class="hidden w-full h-full p-5 bg-gradient-to-b from-amber-50 to-pink-50 flex flex-col justify-center text-left space-y-2 overflow-y-auto">
+                      <span class="self-center px-3 py-1 rounded-full bg-pink-500 text-white text-[10px] font-extrabold">KARTU ${card.id} — BELAKANG</span>
+                      <h3 class="text-sm font-black text-slate-800 text-center">${escapeHtml(card.title)}</h3>
+                      <p class="text-[11px] font-semibold text-slate-700 leading-relaxed bg-white/85 p-3 rounded-2xl">${escapeHtml(card.audioBack)}</p>
                     </div>
                   </div>
                 </div>
@@ -2107,7 +2213,7 @@
               <button onclick="goBack()" class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center"><i data-lucide="arrow-left" class="w-5 h-5"></i></button>
               <div>
                 <h1 class="text-sm font-extrabold">Konsultasi Guru TK</h1>
-                <p class="text-[10px] text-teal-100">${guruConfig.nama} • TK Bina Bangsa 2</p>
+                <p class="text-[10px] text-teal-100">${escapeHtml(guruConfig.nama)} • TK Bina Bangsa 2</p>
               </div>
             </div>
             <button onclick="openWhatsAppGuru()" class="px-2.5 py-1.5 rounded-xl bg-white text-teal-700 text-[10px] font-extrabold flex items-center gap-1 shadow-xs active:scale-95 transition">
@@ -2135,9 +2241,9 @@
             ${appState.chatMessages.map(msg => `
               <div class="flex flex-col ${msg.sender === 'ortu' ? 'items-end' : 'items-start'}">
                 <div class="max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed shadow-xs ${msg.sender === 'ortu' ? 'bg-[#1E88E5] text-white rounded-br-sm' : 'bg-white text-slate-700 border border-slate-100 rounded-bl-sm'}">
-                  <p>${msg.text}</p>
+                  <p>${escapeHtml(msg.text)}</p>
                 </div>
-                <span class="text-[10px] text-slate-400 mt-1 px-1">${msg.time}</span>
+                <span class="text-[10px] text-slate-400 mt-1 px-1">${escapeHtml(msg.time)}</span>
               </div>
             `).join('')}
           </div>
@@ -2162,7 +2268,7 @@
         return;
       }
       const pesan = encodeURIComponent(`Assalamu'alaikum ${guruConfig.nama}, saya ${currentOrtuName} (orang tua dari ${appState.parental.childName}) ingin berkonsultasi mengenai pendampingan gadget.`);
-      window.location.href = `https://wa.me/${guruConfig.wa}?text=${pesan}`;
+      window.open(`https://wa.me/${guruConfig.wa}?text=${pesan}`, '_blank', 'noopener,noreferrer');
     }
 
     async function sendChatMessage() {
@@ -2178,6 +2284,7 @@
       });
 
       if (error) {
+        input.value = text;
         showToast('Gagal mengirim pesan.');
       }
     }
@@ -2259,8 +2366,8 @@
                     <i data-lucide="tablet-smartphone" class="w-5 h-5"></i>
                   </div>
                   <div>
-                    <p class="text-xs font-extrabold text-slate-800">${p.deviceName}</p>
-                    <p class="text-[10px] text-slate-500">${p.childName} • ${p.lastOnline ? 'Aktif ' + formatTimeLabel(p.lastOnline) : 'Belum terhubung'}</p>
+                    <p class="text-xs font-extrabold text-slate-800">${escapeHtml(p.deviceName)}</p>
+                    <p class="text-[10px] text-slate-500">${escapeHtml(p.childName)} • ${p.lastOnline ? 'Aktif ' + formatTimeLabel(p.lastOnline) : 'Belum terhubung'}</p>
                   </div>
                 </div>
                 <div class="text-right">
@@ -2293,9 +2400,9 @@
             <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-xs">
               <div class="flex items-center justify-between mb-2">
                 <h3 class="text-xs font-extrabold text-slate-800">Batas Waktu Harian Standar</h3>
-                <span class="text-sm font-black text-[#1E88E5]">${p.dailyLimit} Menit</span>
+                <span id="daily-limit-label" class="text-sm font-black text-[#1E88E5]">${p.dailyLimit} Menit</span>
               </div>
-              <input type="range" min="15" max="120" step="5" value="${p.dailyLimit}" oninput="updateDailyLimit(this.value)" class="w-full accent-[#1E88E5] cursor-pointer" />
+              <input type="range" min="15" max="120" step="5" value="${p.dailyLimit}" oninput="previewDailyLimit(this.value)" onchange="updateDailyLimit(this.value)" class="w-full accent-[#1E88E5] cursor-pointer" />
               <div class="flex items-center justify-between gap-2 mt-3">
                 <button onclick="adjustDailyLimit(-15)" class="flex-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 transition">- 15 Menit</button>
                 <button onclick="adjustDailyLimit(15)" class="flex-1 py-2 rounded-xl bg-[#E3F2FD] hover:bg-blue-100 text-xs font-bold text-[#1E88E5] transition">+ 15 Menit</button>
@@ -2343,8 +2450,8 @@
               <!-- Form Tambah / Edit Video -->
               <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/70 space-y-2">
                 <p class="text-[11px] font-extrabold text-slate-700">${editingVid ? '✏️ Edit Video Pilihan' : '➕ Tambah Link YouTube Baru'}</p>
-                <input id="cv-title" type="text" value="${editingVid ? editingVid.judul.replace(/"/g, '&quot;') : ''}" placeholder="Judul video (misal: Lagu Balonku)" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#1E88E5]" />
-                <input id="cv-url" type="url" value="${editingVid ? editingVid.url.replace(/"/g, '&quot;') : ''}" placeholder="Tempel link YouTube (youtu.be/... atau youtube.com/...)" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#1E88E5]" />
+                <input id="cv-title" type="text" value="${editingVid ? escapeHtml(editingVid.judul) : ''}" placeholder="Judul video (misal: Lagu Balonku)" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#1E88E5]" />
+                <input id="cv-url" type="url" value="${editingVid ? escapeHtml(editingVid.url) : ''}" placeholder="Tempel link YouTube (youtu.be/... atau youtube.com/...)" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#1E88E5]" />
                 <div class="flex gap-2">
                   <select id="cv-cat" class="flex-1 bg-white border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#1E88E5]">
                     ${['Video Edukasi Anak', 'Lagu Anak', 'Edukasi TK', 'Dongeng', 'Mengaji / Doa', 'Bahasa Inggris', 'Kartun / Animasi', 'Sains & Alam', 'Lainnya'].map(cat => `
@@ -2365,20 +2472,24 @@
                 ` : p.childVideos.map(v => {
                   const ytId = extractYouTubeIdParent(v.url);
                   const isOwn = v.keluarga_id === currentKeluargaId;
+                  const safeVidId = escapeHtml(v.id);
                   return `
                     <div class="flex items-center gap-2.5 p-2 rounded-xl border border-slate-100 bg-white">
-                      <img src="${ytId ? `https://img.youtube.com/vi/${ytId}/default.jpg` : ''}" class="w-14 h-10 rounded-lg object-cover bg-slate-100 shrink-0" />
+                      ${ytId
+                        ? `<img src="https://img.youtube.com/vi/${escapeHtml(ytId)}/default.jpg" alt="" class="w-14 h-10 rounded-lg object-cover bg-slate-100 shrink-0" />`
+                        : `<div class="w-14 h-10 rounded-lg bg-slate-100 text-slate-400 flex items-center justify-center shrink-0"><i data-lucide="video-off" class="w-4 h-4"></i></div>`
+                      }
                       <div class="flex-1 min-w-0">
-                        <p class="text-xs font-extrabold text-slate-800 truncate">${v.judul}</p>
+                        <p class="text-xs font-extrabold text-slate-800 truncate">${escapeHtml(v.judul)}</p>
                         <div class="flex items-center gap-1.5 mt-0.5">
-                          <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-sky-50 text-sky-700">${v.kategori || 'Video'}</span>
+                          <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-sky-50 text-sky-700">${escapeHtml(v.kategori || 'Video')}</span>
                           ${!isOwn ? `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-50 text-amber-700">Bawaan</span>` : ''}
                         </div>
                       </div>
                       ${isOwn ? `
                         <div class="flex items-center gap-1 shrink-0">
-                          <button onclick="startEditChildVideo('${v.id}')" class="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
-                          <button onclick="deleteChildVideo('${v.id}')" class="w-7 h-7 rounded-lg bg-rose-50 text-rose-500 flex items-center justify-center"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                          <button onclick="startEditChildVideo('${safeVidId}')" class="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                          <button onclick="deleteChildVideo('${safeVidId}')" class="w-7 h-7 rounded-lg bg-rose-50 text-rose-500 flex items-center justify-center"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
                         </div>
                       ` : ''}
                     </div>
@@ -2393,17 +2504,30 @@
 
     async function toggleRemoteLock() {
       if (!currentKeluargaId) return;
-      const nextLock = !appState.parental.isLocked;
+      const prevLock = appState.parental.isLocked;
+      const nextLock = !prevLock;
       appState.parental.isLocked = nextLock;
       render();
       const { error } = await db.from('keluarga').update({ status_kunci: nextLock }).eq('id', currentKeluargaId);
-      if (error) { showToast('Gagal mengubah status kunci.'); return; }
+      if (error) {
+        appState.parental.isLocked = prevLock;
+        render();
+        showToast('Gagal mengubah status kunci.');
+        return;
+      }
       showToast(nextLock ? 'HP Anak berhasil dikunci seketika! 🔒' : 'Kunci HP Anak dibuka kembali 🔓');
     }
 
     async function adjustExtraMinutes(delta) {
       if (!currentKeluargaId) return;
-      const nextExtra = (appState.parental.extraMinutes || 0) + delta;
+      const prevExtra = appState.parental.extraMinutes || 0;
+      const prevLocked = appState.parental.isLocked;
+      const limit = appState.parental.dailyLimit || 60;
+      const nextExtra = Math.max(-limit, prevExtra + delta);
+      if (nextExtra === prevExtra && delta < 0) {
+        showToast('Kuota hari ini sudah 0 menit.');
+        return;
+      }
       appState.parental.extraMinutes = nextExtra;
       const payload = { tambahan_menit: nextExtra, tanggal_main: getTodayISO() };
       if (delta > 0 && appState.parental.isLocked) {
@@ -2411,23 +2535,41 @@
         payload.status_kunci = false;
       }
       render();
-      await db.from('keluarga').update(payload).eq('id', currentKeluargaId);
+      const { error } = await db.from('keluarga').update(payload).eq('id', currentKeluargaId);
+      if (error) {
+        appState.parental.extraMinutes = prevExtra;
+        appState.parental.isLocked = prevLocked;
+        render();
+        showToast('Gagal memperbarui waktu anak. Cek koneksi internet.');
+        return;
+      }
       showToast(delta > 0 ? `Waktu ditambah +${delta} menit di HP Anak!` : `Waktu dikurangi ${Math.abs(delta)} menit di HP Anak.`);
     }
 
     async function resetChildTimerToday() {
       if (!currentKeluargaId) return;
       if (!confirm('Reset hitungan waktu bermain anak hari ini kembali ke 0 menit?')) return;
+      const prevUsed = appState.parental.usedMinutesLive;
+      const prevExtra = appState.parental.extraMinutes;
+      const prevLocked = appState.parental.isLocked;
       appState.parental.usedMinutesLive = 0;
       appState.parental.extraMinutes = 0;
       appState.parental.isLocked = false;
       render();
-      await db.from('keluarga').update({
+      const { error } = await db.from('keluarga').update({
         menit_terpakai: 0,
         tambahan_menit: 0,
         status_kunci: false,
         tanggal_main: getTodayISO()
       }).eq('id', currentKeluargaId);
+      if (error) {
+        appState.parental.usedMinutesLive = prevUsed;
+        appState.parental.extraMinutes = prevExtra;
+        appState.parental.isLocked = prevLocked;
+        render();
+        showToast('Gagal mereset timer HP Anak. Cek koneksi internet.');
+        return;
+      }
       showToast('Timer HP Anak hari ini berhasil direset ke 0 menit.');
     }
 
@@ -2445,22 +2587,24 @@
           <div class="w-44 h-44 mx-auto p-2 bg-white border border-slate-200 rounded-2xl shadow-xs flex items-center justify-center">
             <img src="${qrUrl}" alt="QR Mode Anak" class="w-full h-full object-contain rounded-lg" />
           </div>
-          <p class="mt-3 text-xs font-bold text-slate-600">Kode Keluarga: <span class="px-2 py-0.5 rounded bg-[#E3F2FD] text-[#1E88E5] font-black">${KODE_KELUARGA_AKTIF}</span></p>
+          <p class="mt-3 text-xs font-bold text-slate-600">Kode Keluarga: <span class="px-2 py-0.5 rounded bg-[#E3F2FD] text-[#1E88E5] font-black">${escapeHtml(KODE_KELUARGA_AKTIF)}</span></p>
           <div class="space-y-2 mt-4">
-            <button onclick="copyChildLink('${childUrl}')" class="w-full bg-[#1E88E5] hover:bg-blue-700 text-white font-extrabold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 transition">
+            <button onclick="copyChildLink()" class="w-full bg-[#1E88E5] hover:bg-blue-700 text-white font-extrabold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 transition">
               <i data-lucide="copy" class="w-3.5 h-3.5"></i> Salin Link Mode Anak
             </button>
-            <button onclick="window.location.href='${childUrl}'" class="w-full bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-extrabold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 transition">
+            <a href="${escapeHtml(childUrl)}" class="w-full bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-extrabold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 transition">
               <i data-lucide="smartphone" class="w-3.5 h-3.5"></i> Buka Mode Anak di HP Ini
-            </button>
+            </a>
           </div>
         </div>
       `);
     }
 
-    function copyChildLink(url) {
+    function copyChildLink() {
+      const baseDir = window.location.origin + window.location.pathname.replace(/[^/]*$/, '');
+      const url = `${baseDir}anak.html?kode=${encodeURIComponent(KODE_KELUARGA_AKTIF)}`;
       if (navigator.clipboard) {
-        navigator.clipboard.writeText(url).then(() => showToast('Link Mode Anak disalin! Kirim ke HP anak.'));
+        navigator.clipboard.writeText(url).then(() => showToast('Link Mode Anak disalin! Kirim ke HP anak.')).catch(() => prompt('Salin link Mode Anak berikut:', url));
       } else {
         prompt('Salin link Mode Anak berikut:', url);
       }
@@ -2468,11 +2612,17 @@
 
     async function toggleGamePermission(gameKey) {
       if (!currentKeluargaId) return;
-      const current = Object.assign({ memory: true, tebak: true, gambar: true }, appState.parental.izinGame || {});
-      current[gameKey] = !current[gameKey];
+      const prev = Object.assign({ memory: true, tebak: true, gambar: true }, appState.parental.izinGame || {});
+      const current = Object.assign({}, prev, { [gameKey]: !prev[gameKey] });
       appState.parental.izinGame = current;
       render();
-      await db.from('keluarga').update({ izin_game: current }).eq('id', currentKeluargaId);
+      const { error } = await db.from('keluarga').update({ izin_game: current }).eq('id', currentKeluargaId);
+      if (error) {
+        appState.parental.izinGame = prev;
+        render();
+        showToast('Gagal mengubah izin game.');
+        return;
+      }
       showToast(current[gameKey] ? 'Game diizinkan di Mode Anak ✅' : 'Game disembunyikan dari Mode Anak 🙈');
     }
 
@@ -2537,11 +2687,19 @@
 
     async function saveDailyLimitToDB(limitVal) {
       if (!currentKeluargaId) return;
-      await db.from('keluarga').update({ batas_harian_menit: limitVal }).eq('id', currentKeluargaId);
+      const { error } = await db.from('keluarga').update({ batas_harian_menit: limitVal }).eq('id', currentKeluargaId);
+      if (error) showToast('Gagal menyimpan batas waktu harian.');
+    }
+
+    function previewDailyLimit(val) {
+      const next = parseInt(val) || 60;
+      appState.parental.dailyLimit = next;
+      const lbl = document.getElementById('daily-limit-label');
+      if (lbl) lbl.textContent = `${next} Menit`;
     }
 
     function updateDailyLimit(val) {
-      const next = parseInt(val);
+      const next = Math.max(15, Math.min(120, parseInt(val) || 60));
       appState.parental.dailyLimit = next;
       render();
       saveDailyLimitToDB(next);
@@ -2621,6 +2779,7 @@
       // Jika mundur sampai ke '#exit' (root) atau hash kosong -> tampilkan pop-up konfirmasi keluar
       const hash = window.location.hash;
       if (!st || st.pwaStep === 'exit-root' || hash === '#exit' || hash === '') {
+        if (isLoginModal) return;
         appState.activeTab = 'beranda';
         appState.activeSubView = null;
         render();
@@ -2673,7 +2832,7 @@
 
       // Fallback untuk browser mobile yang memicu hashchange saat kembali ke #exit
       window.addEventListener('hashchange', () => {
-        if (!isExitingApp && !isExitModalOpen && (window.location.hash === '#exit' || window.location.hash === '')) {
+        if (!isExitingApp && !isExitModalOpen && !document.getElementById('login-kode-input') && (window.location.hash === '#exit' || window.location.hash === '')) {
           appState.activeTab = 'beranda';
           appState.activeSubView = null;
           render();
@@ -2774,7 +2933,6 @@
           if (!ortuAnakMessages.some(x => x.id === r.id)) {
             ortuAnakMessages.push(r);
           }
-          if (window.playBuiltInNotif) window.playBuiltInNotif();
           if (r.pengirim === 'anak' && window.playBuiltInNotif) {
             window.playBuiltInNotif();
           }
@@ -2830,10 +2988,10 @@
         return `
           <div class="flex flex-col ${isOrtu ? 'items-end' : 'items-start'}">
             <div class="max-w-[82%] rounded-2xl px-3.5 py-2.5 text-xs shadow-xs ${isOrtu ? 'bg-pink-500 text-white rounded-br-sm' : 'bg-white text-slate-800 border border-pink-100 rounded-bl-sm'}">
-              ${m.stiker ? `<div class="text-xl mb-0.5">${m.stiker}</div>` : ''}
-              <p class="leading-snug">${m.pesan}</p>
+              ${m.stiker ? `<div class="text-xl mb-0.5">${escapeHtml(m.stiker)}</div>` : ''}
+              <p class="leading-snug">${escapeHtml(m.pesan)}</p>
             </div>
-            <span class="text-[10px] text-slate-400 mt-1 px-1">${isOrtu ? 'Anda' : (appState.parental.childName || 'Anak')} &bull; ${jam}</span>
+            <span class="text-[10px] text-slate-400 mt-1 px-1">${isOrtu ? 'Anda' : escapeHtml(appState.parental.childName || 'Anak')} &bull; ${escapeHtml(jam)}</span>
           </div>
         `;
       }).join('');
@@ -2841,7 +2999,7 @@
     }
 
     async function kirimPesanCepatKeAnak(teks) {
-      if (!currentKeluargaId || !teks) return;
+      if (!currentKeluargaId || !teks) return false;
       const { data, error } = await db.from('obrolan_keluarga').insert({
         keluarga_id: currentKeluargaId,
         pengirim: 'ortu',
@@ -2849,11 +3007,12 @@
         dibaca_ortu: true,
         dibaca_anak: false
       }).select().single();
-      if (error) { showToast('Gagal mengirim pesan.'); return; }
+      if (error) { showToast('Gagal mengirim pesan.'); return false; }
       if (data && !ortuAnakMessages.some(x => x.id === data.id)) {
         ortuAnakMessages.push(data);
         renderObrolanOrtuAnak();
       }
+      return true;
     }
 
     async function kirimPesanKeAnak() {
@@ -2861,7 +3020,8 @@
       const text = inp ? inp.value.trim() : '';
       if (!text) return;
       inp.value = '';
-      await kirimPesanCepatKeAnak(text);
+      const ok = await kirimPesanCepatKeAnak(text);
+      if (!ok && inp) inp.value = text;
     }
 </script>
 
@@ -2880,12 +3040,6 @@
       </button>
     </div>
   </div>
-<!-- Tombol Melayang Sapa Anak (Pojok Kanan Bawah di atas Tab Menu) -->
-<button id="btn-sapa-anak-fab" onclick="bukaObrolanAnak()" class="fixed bottom-20 right-4 z-30 bg-pink-500 hover:bg-pink-600 text-white px-3.5 py-2.5 rounded-full shadow-lg flex items-center gap-1.5 text-xs font-extrabold active:scale-95 transition">
-  <i data-lucide="message-circle-heart" class="w-4 h-4"></i>
-  <span>Sapa Anak</span>
-  <span id="ortu-anak-badge" class="hidden min-w-[18px] h-[18px] px-1 rounded-full bg-amber-300 text-slate-900 text-[10px] font-black flex items-center justify-center">0</span>
-</button>
 
 <!-- Modal Ruang Obrolan Orang Tua <-> Anak -->
 <div id="modal-obrolan-anak" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">

@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Mode Anak - Pengasuhan Digital Responsif</title>
+  <link rel="icon" href="./icon-192.png" type="image/png" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -47,8 +48,8 @@
   </div>
 
   <!-- LAYAR PAIRING (OTOMATIS ADAPTIF HP & TABLET) -->
-  <div id="pairing-screen" class="hidden fixed inset-0 bg-gradient-to-b from-[#1E88E5] to-sky-400 z-40 flex items-center justify-center p-5 md:p-8 overflow-y-auto">
-    <div class="bg-white w-full max-w-sm md:max-w-md rounded-3xl p-6 md:p-8 shadow-2xl text-center my-auto">
+  <div id="pairing-screen" class="hidden fixed inset-0 bg-gradient-to-b from-[#1E88E5] to-sky-400 z-40 flex items-start sm:items-center justify-center p-4 sm:p-5 md:p-8 overflow-y-auto">
+    <div class="bg-white w-full max-w-sm md:max-w-md rounded-3xl p-5 md:p-7 shadow-2xl text-center my-auto">
       <div class="w-16 h-16 md:w-20 md:h-20 mx-auto rounded-2xl bg-sky-100 text-[#1E88E5] flex items-center justify-center mb-3">
         <i data-lucide="tablet-smartphone" class="w-8 h-8 md:w-10 md:h-10"></i>
       </div>
@@ -57,7 +58,7 @@
 
       <!-- Area Scanner QR -->
       <div id="anak-qr-scanner-box" class="hidden mb-4 bg-slate-50 border border-slate-200 rounded-2xl p-3">
-        <div id="anak-qr-reader" class="w-full rounded-xl overflow-hidden bg-slate-900 min-h-[210px] md:min-h-[260px]"></div>
+        <div id="anak-qr-reader" class="w-full rounded-xl overflow-hidden bg-slate-900 min-h-[170px] md:min-h-[210px]"></div>
         <p id="anak-qr-status" class="text-[11px] md:text-xs font-bold text-slate-500 mt-2">Arahkan kamera ke QR Code dari HP Orang Tua...</p>
         <div class="grid grid-cols-2 gap-2 mt-2.5">
           <label class="py-2 px-2.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-[11px] md:text-xs font-extrabold flex items-center justify-center gap-1 cursor-pointer transition">
@@ -718,7 +719,7 @@
       if (tab !== 'video') hentikanVideo();
       if (tab === 'chat') {
         tandaiPesanDibacaAnak();
-        scrollChatAnakKeBawah();
+        requestAnimationFrame(() => scrollChatAnakKeBawah());
       }
     }
 
@@ -870,7 +871,10 @@
         dibaca_ortu: false
       }).select().single();
 
-      if (error) return;
+      if (error) {
+        if (autoSpeakEnabled) speakID('Maaf, pesan belum terkirim.');
+        return;
+      }
       if (data && !obrolanList.some(x => x.id === data.id)) {
         obrolanList.push(data);
         renderObrolanAnak();
@@ -892,7 +896,11 @@
         dibaca_ortu: false
       }).select().single();
 
-      if (error) return;
+      if (error) {
+        inp.value = text;
+        if (autoSpeakEnabled) speakID('Maaf, pesan belum terkirim.');
+        return;
+      }
       if (data && !obrolanList.some(x => x.id === data.id)) {
         obrolanList.push(data);
         renderObrolanAnak();
@@ -929,12 +937,12 @@
         vContainer.innerHTML = videos.map(v => {
           const ytId = extractYouTubeId(v.url);
           if (!ytId) return '';
-          const safeTitle = (v.judul || 'Video Anak').replace(/'/g, "\\'");
+          const safeVidId = escapeHtml(String(v.id ?? ''));
           const isCurrent = activeVideoId === ytId;
 
           if (isTheater) {
             return `
-              <div onclick="putarVideo('${ytId}', '${safeTitle}')" class="bg-white p-2.5 rounded-2xl border ${isCurrent ? 'border-[#1E88E5] ring-2 ring-sky-200 bg-sky-50/40' : 'border-slate-100'} shadow-xs flex items-center gap-3 cursor-pointer active:scale-[0.99] transition">
+              <div onclick="putarVideoById('${safeVidId}')" class="bg-white p-2.5 rounded-2xl border ${isCurrent ? 'border-[#1E88E5] ring-2 ring-sky-200 bg-sky-50/40' : 'border-slate-100'} shadow-xs flex items-center gap-3 cursor-pointer active:scale-[0.99] transition">
                 <div class="relative w-24 h-16 rounded-xl overflow-hidden bg-slate-200 shrink-0">
                   <img src="https://img.youtube.com/vi/${ytId}/mqdefault.jpg" class="w-full h-full object-cover" />
                   <div class="absolute inset-0 bg-black/25 flex items-center justify-center">
@@ -952,7 +960,7 @@
           }
 
           return `
-            <div onclick="putarVideo('${ytId}', '${safeTitle}')" class="bg-white p-2.5 md:p-0 rounded-2xl md:rounded-3xl border border-slate-100 shadow-xs hover:shadow-md flex md:flex-col items-center md:items-stretch gap-3 md:gap-0 overflow-hidden cursor-pointer active:scale-[0.98] transition">
+            <div onclick="putarVideoById('${safeVidId}')" class="bg-white p-2.5 md:p-0 rounded-2xl md:rounded-3xl border border-slate-100 shadow-xs hover:shadow-md flex md:flex-col items-center md:items-stretch gap-3 md:gap-0 overflow-hidden cursor-pointer active:scale-[0.98] transition">
               <div class="relative w-24 h-16 md:w-full md:h-auto md:aspect-video rounded-xl md:rounded-none overflow-hidden bg-slate-200 shrink-0">
                 <img src="https://img.youtube.com/vi/${ytId}/mqdefault.jpg" class="w-full h-full object-cover" />
                 <div class="absolute inset-0 bg-black/20 flex items-center justify-center">
@@ -1017,6 +1025,14 @@
       renderVideoList();
     }
 
+    function putarVideoById(vidId) {
+      const v = daftarKonten.find(x => String(x.id) === String(vidId));
+      if (!v) return;
+      const ytId = extractYouTubeId(v.url);
+      if (!ytId) return;
+      putarVideo(ytId, v.judul || 'Video Anak');
+    }
+
     function putarVideo(ytId, judul = '') {
       if (isTerkunci()) return;
       activeVideoId = ytId;
@@ -1027,6 +1043,7 @@
     }
 
     function hentikanVideo() {
+      if (!activeVideoId) return;
       activeVideoId = null;
       const iframe = document.getElementById('yt-iframe');
       if (iframe) iframe.src = '';
@@ -1034,8 +1051,11 @@
     }
 
     // ==================== KONTROL MODAL GAME BUILT-IN ====================
+    let memTimeout = null;
+    let tebakTimeout = null;
+
     function bukaBuiltinGame(key) {
-      if (isTerkunci() || !getIzinGame()[key]) return;
+      if (isTerkunci() || getIzinGame()[key] === false) return;
       hentikanVideo();
       activeBuiltinGame = key;
       const gameInfo = BUILTIN_GAMES.find(g => g.key === key);
@@ -1052,14 +1072,19 @@
     }
 
     function tutupBuiltinGame() {
+      if (memTimeout) { clearTimeout(memTimeout); memTimeout = null; }
+      if (tebakTimeout) { clearTimeout(tebakTimeout); tebakTimeout = null; }
+      const modal = document.getElementById('builtin-game-modal');
+      if (!activeBuiltinGame && (!modal || modal.classList.contains('hidden'))) return;
       activeBuiltinGame = null;
-      document.getElementById('builtin-game-modal').classList.add('hidden');
+      if (modal) modal.classList.add('hidden');
       try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
     }
 
     // ==================== GAME 1: COCOKKAN KARTU ====================
     let memCards = [], memFlipped = [], memMatched = 0, memLock = false;
     function initMemoryGame() {
+      if (memTimeout) { clearTimeout(memTimeout); memTimeout = null; }
       const pool = ['🦁', '🍎', '🚗', '🌈', '🦋', '🍌', '🐱', '⭐'];
       const chosen = pool.sort(() => Math.random() - 0.5).slice(0, 4);
       memCards = [...chosen, ...chosen].sort(() => Math.random() - 0.5);
@@ -1104,7 +1129,8 @@
           memLock = false;
           if (memMatched === 4) document.getElementById('mem-win').classList.remove('hidden');
         } else {
-          setTimeout(() => {
+          memTimeout = setTimeout(() => {
+            memTimeout = null;
             [a, b].forEach(i => {
               const el = document.getElementById(`mcard-${i}`);
               if (el) {
@@ -1131,6 +1157,7 @@
     let tebakIdx = 0, tebakStars = 0, tebakLock = false;
 
     function initTebakGame() {
+      if (tebakTimeout) { clearTimeout(tebakTimeout); tebakTimeout = null; }
       tebakStars = 0;
       tebakIdx = Math.floor(Math.random() * TEBAK_SOAL.length);
       document.getElementById('tebak-stars').textContent = '⭐ 0';
@@ -1146,9 +1173,9 @@
       document.getElementById('tebak-feedback').textContent = '';
 
       const optBox = document.getElementById('tebak-options');
-      optBox.innerHTML = s.opts.map(o => `
-        <button onclick="jawabTebak('${o.l}')" style="${o.bg ? `background:${o.bg};color:white;` : ''}" class="py-4 md:py-6 px-3 rounded-2xl font-black text-base md:text-xl shadow-sm border-2 ${o.bg ? 'border-transparent' : 'bg-sky-50 border-sky-200 text-slate-800'} active:scale-95 transition">
-          ${o.l}
+      optBox.innerHTML = s.opts.map((o, i) => `
+        <button onclick="jawabTebak(${i})" style="${o.bg ? `background:${o.bg};color:white;` : ''}" class="py-4 md:py-6 px-3 rounded-2xl font-black text-base md:text-xl shadow-sm border-2 ${o.bg ? 'border-transparent' : 'bg-sky-50 border-sky-200 text-slate-800'} active:scale-95 transition">
+          ${escapeHtml(o.l)}
         </button>
       `).join('');
       bacakanSoalTebak();
@@ -1159,9 +1186,11 @@
       speakID(s.q);
     }
 
-    function jawabTebak(pilihan) {
+    function jawabTebak(optIdx) {
       if (tebakLock) return;
       const s = TEBAK_SOAL[tebakIdx % TEBAK_SOAL.length];
+      const opt = s.opts[optIdx];
+      const pilihan = opt ? opt.l : '';
       const fb = document.getElementById('tebak-feedback');
       if (pilihan === s.ans) {
         tebakLock = true;
@@ -1170,7 +1199,7 @@
         fb.textContent = '🎉 Benar Sekali! Hebat!';
         fb.className = 'min-h-[24px] text-sm md:text-base font-black text-emerald-600';
         speakID('Benar sekali! Hebat!');
-        setTimeout(() => { tebakIdx++; muatSoalTebak(); }, 1200);
+        tebakTimeout = setTimeout(() => { tebakTimeout = null; tebakIdx++; muatSoalTebak(); }, 1200);
       } else {
         fb.textContent = 'Yuk coba sekali lagi ya! 😊';
         fb.className = 'min-h-[24px] text-sm md:text-base font-black text-amber-600';
@@ -1308,7 +1337,7 @@
       const pct = totalBatas > 0 ? Math.min(100, Math.round((terpakaiMenit / totalBatas) * 100)) : 100;
       document.getElementById('quota-bar').style.width = `${pct}%`;
 
-      if (activeBuiltinGame && !getIzinGame()[activeBuiltinGame]) tutupBuiltinGame();
+      if (activeBuiltinGame && getIzinGame()[activeBuiltinGame] === false) tutupBuiltinGame();
 
       const lockEl = document.getElementById('lock-screen');
       if (isTerkunci()) {
@@ -1358,7 +1387,11 @@
           table: 'keluarga',
           filter: `id=eq.${keluargaData.id}`
         }, (payload) => {
+          const prevKode = keluargaData && keluargaData.kode_keluarga;
           keluargaData = payload.new;
+          if (keluargaData && keluargaData.kode_keluarga && keluargaData.kode_keluarga !== prevKode) {
+            localStorage.setItem('pdr_anak_kode', keluargaData.kode_keluarga);
+          }
           renderGameList();
           updateUI();
         })
@@ -1366,7 +1399,9 @@
           event: '*',
           schema: 'public',
           table: 'konten_anak'
-        }, () => {
+        }, (payload) => {
+          const row = payload.new || payload.old;
+          if (row && row.keluarga_id && row.keluarga_id !== keluargaData.id) return;
           muatKontenAnak();
         })
         .on('postgres_changes', {

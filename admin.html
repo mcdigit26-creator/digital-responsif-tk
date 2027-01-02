@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Panel Admin &amp; Guru — Pengasuhan Digital Responsif</title>
+  <link rel="icon" href="./icon-192.png" type="image/png" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -457,11 +458,13 @@
     let bannerTimer = null;
     let globalChatSub = null;
 
+    let toastTimer = null;
     function showToast(msg) {
       const t = document.getElementById('toast');
       t.textContent = msg;
       t.classList.remove('hidden');
-      setTimeout(() => t.classList.add('hidden'), 2800);
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.add('hidden'), 2800);
     }
 
     function escapeHtml(str) {
@@ -854,7 +857,7 @@
       const { error } = await db.from('pengaturan_admin').upsert([
         { kunci: 'nama_guru', nilai: nama, updated_at: now },
         { kunci: 'wa_guru', nilai: wa, updated_at: now }
-      ]);
+      ], { onConflict: 'kunci' });
 
       if (error) { showToast('Gagal menyimpan kontak WA Guru.'); return; }
       document.getElementById('input-wa-guru').value = wa;
@@ -883,12 +886,12 @@
         return;
       }
 
+      const baseDir = window.location.origin + window.location.pathname.replace(/[^/]*$/, '');
       listEl.innerHTML = families.map(f => {
-        const appUrl = window.location.origin + '/index.html?kode=' + encodeURIComponent(f.kode_keluarga);
+        const appUrl = `${baseDir}index.html?kode=${encodeURIComponent(f.kode_keluarga)}`;
         const waText = encodeURIComponent(`Assalamu'alaikum ${f.nama_orang_tua}, berikut Kode Akses Aplikasi Pengasuhan Digital Responsif (TK Bina Bangsa 2) untuk Ananda ${f.nama_anak}:\n\nKode Keluarga: *${f.kode_keluarga}*\nLink Masuk Otomatis: ${appUrl}`);
         const waTarget = normalizeWaNumber(f.no_wa);
         const waLink = waTarget ? `https://wa.me/${waTarget}?text=${waText}` : `https://wa.me/?text=${waText}`;
-        const safeName = (f.nama_orang_tua || '').replace(/'/g, "\\'");
         return `
           <div class="p-3.5 rounded-2xl border border-slate-100 bg-slate-50/70 flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -901,13 +904,13 @@
               </p>
             </div>
             <div class="flex items-center gap-1.5">
-              <a href="${waLink}" target="_blank" class="px-2.5 py-1.5 rounded-xl bg-[#25D366] hover:bg-emerald-600 text-white text-[10px] font-extrabold flex items-center gap-1 transition">
+              <a href="${waLink}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-xl bg-[#25D366] hover:bg-emerald-600 text-white text-[10px] font-extrabold flex items-center gap-1 transition">
                 <i data-lucide="message-circle" class="w-3 h-3"></i> Kirim WA
               </a>
-              <button onclick="bukaModalEdit('${f.id}')" class="px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 text-[10px] font-extrabold flex items-center gap-1 transition">
+              <button onclick="bukaModalEdit('${escapeHtml(f.id)}')" class="px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 text-[10px] font-extrabold flex items-center gap-1 transition">
                 <i data-lucide="pencil" class="w-3 h-3"></i> Edit
               </button>
-              <button onclick="hapusAkunIbu('${f.id}', '${safeName}')" class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-[10px] font-extrabold flex items-center gap-1 transition">
+              <button onclick="hapusAkunIbu('${escapeHtml(f.id)}')" class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-[10px] font-extrabold flex items-center gap-1 transition">
                 <i data-lucide="trash-2" class="w-3 h-3"></i> Hapus
               </button>
             </div>
@@ -922,19 +925,24 @@
       const ortu = document.getElementById('new-ortu').value.trim();
       const anak = document.getElementById('new-anak').value.trim();
       const noWa = normalizeWaNumber(document.getElementById('new-wa').value);
-      const limit = parseInt(document.getElementById('new-limit').value) || 60;
+      const limit = Math.max(15, Math.min(120, parseInt(document.getElementById('new-limit').value) || 60));
       if (!ortu || !anak) { showToast('Nama Ibu dan Nama Anak wajib diisi!'); return; }
 
-      const kode = generateKodeUnik();
-      const payload = {
-        kode_keluarga: kode,
-        nama_orang_tua: ortu,
-        nama_anak: anak,
-        batas_harian_menit: limit
-      };
-      if (noWa) payload.no_wa = noWa;
-
-      const { error } = await db.from('keluarga').insert(payload);
+      let kode = '';
+      let error = null;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        kode = generateKodeUnik();
+        const payload = {
+          kode_keluarga: kode,
+          nama_orang_tua: ortu,
+          nama_anak: anak,
+          batas_harian_menit: limit
+        };
+        if (noWa) payload.no_wa = noWa;
+        const res = await db.from('keluarga').insert(payload);
+        error = res.error;
+        if (!error || error.code !== '23505') break;
+      }
       if (error) { showToast('Gagal membuat akun: ' + error.message); return; }
       document.getElementById('new-ortu').value = '';
       document.getElementById('new-anak').value = '';
@@ -961,7 +969,7 @@
       const ortu = document.getElementById('edit-ortu').value.trim();
       const anak = document.getElementById('edit-anak').value.trim();
       const noWa = normalizeWaNumber(document.getElementById('edit-wa').value);
-      const limit = parseInt(document.getElementById('edit-limit').value) || 60;
+      const limit = Math.max(15, Math.min(120, parseInt(document.getElementById('edit-limit').value) || 60));
       if (!ortu || !anak) { showToast('Nama Ibu dan Nama Anak tidak boleh kosong!'); return; }
 
       const { error } = await db
@@ -975,10 +983,19 @@
       loadFamilies();
     }
 
-    async function hapusAkunIbu(id, nama) {
+    async function hapusAkunIbu(id) {
+      const fam = families.find(x => x.id === id);
+      const nama = fam ? fam.nama_orang_tua : 'akun ini';
       if (!confirm(`Yakin ingin menghapus akun ${nama}? Semua data jurnal & chat milik akun ini juga akan terhapus.`)) return;
       const { error } = await db.from('keluarga').delete().eq('id', id);
       if (error) { showToast('Gagal menghapus akun.'); return; }
+      if (selectedFamily && selectedFamily.id === id) {
+        selectedFamily = null;
+        document.getElementById('chat-header').textContent = 'Pilih salah satu nama ibu di sebelah kiri untuk membuka chat.';
+        document.getElementById('chat-messages').innerHTML = '<p class="text-xs text-slate-400 text-center mt-10">Belum ada percakapan dipilih.</p>';
+        document.getElementById('guru-chat-input').disabled = true;
+        document.getElementById('btn-guru-send').disabled = true;
+      }
       showToast(`Akun ${nama} berhasil dihapus.`);
       loadFamilies();
       loadUnreadCounts();
@@ -1069,7 +1086,8 @@
     }
 
     async function fetchAndRenderMessages(id) {
-      const { data } = await db.from('konsultasi').select('*').eq('keluarga_id', id).order('created_at', { ascending: true });
+      const { data, error } = await db.from('konsultasi').select('*').eq('keluarga_id', id).order('created_at', { ascending: true });
+      if (error || !selectedFamily || selectedFamily.id !== id) return;
       renderMessages(data || []);
     }
 
@@ -1098,15 +1116,20 @@
       const input = document.getElementById('guru-chat-input');
       const text = input.value.trim();
       if (!text || !selectedFamily) return;
+      const targetId = selectedFamily.id;
       input.value = '';
       const { error } = await db.from('konsultasi').insert({
-        keluarga_id: selectedFamily.id,
+        keluarga_id: targetId,
         pengirim: 'guru',
         pesan: text,
         dibaca_guru: true
       });
-      if (error) showToast('Gagal mengirim balasan.');
-      else fetchAndRenderMessages(selectedFamily.id);
+      if (error) {
+        input.value = text;
+        showToast('Gagal mengirim balasan.');
+      } else {
+        fetchAndRenderMessages(targetId);
+      }
     }
 
     // ==========================================
@@ -1147,13 +1170,16 @@
         return `
           <div class="p-3 rounded-2xl border border-slate-100 bg-slate-50/70 flex items-center justify-between gap-3">
             <div class="flex items-center gap-3 min-w-0">
-              <img src="${ytId ? `https://img.youtube.com/vi/${escapeHtml(ytId)}/mqdefault.jpg` : ''}" alt="" class="w-20 h-12 rounded-xl object-cover bg-slate-200 shrink-0" />
+              ${ytId
+                ? `<img src="https://img.youtube.com/vi/${escapeHtml(ytId)}/mqdefault.jpg" alt="" class="w-20 h-12 rounded-xl object-cover bg-slate-200 shrink-0" />`
+                : `<div class="w-20 h-12 rounded-xl bg-slate-200 text-slate-400 flex items-center justify-center shrink-0"><i data-lucide="video-off" class="w-5 h-5"></i></div>`
+              }
               <div class="min-w-0">
                 <p class="text-xs font-black text-slate-900 truncate">${escapeHtml(v.judul)}</p>
                 <p class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(v.kategori || 'Edukasi Anak')}${ytId ? ` &bull; ID: ${escapeHtml(ytId)}` : ''}</p>
               </div>
             </div>
-            <button onclick="hapusVideoAnak('${v.id}')" class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-[10px] font-extrabold flex items-center gap-1 shrink-0 transition">
+            <button onclick="hapusVideoAnak('${escapeHtml(v.id)}')" class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-[10px] font-extrabold flex items-center gap-1 shrink-0 transition">
               <i data-lucide="trash-2" class="w-3 h-3"></i> Hapus
             </button>
           </div>
@@ -1215,7 +1241,6 @@
       listEl.innerHTML = adminUsers.map(a => {
         const isSelf = currentUser && a.id === currentUser.id;
         const isSuper = a.role === 'super_admin';
-        const safeName = (a.nama || '').replace(/'/g, "\\'");
         return `
           <div class="p-3.5 rounded-2xl border border-slate-100 bg-slate-50/70 flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -1229,11 +1254,11 @@
               <p class="text-[11px] text-slate-500 mt-0.5">Username: <span class="font-bold text-slate-700">@${escapeHtml(a.username)}</span></p>
             </div>
             <div class="flex items-center gap-1.5">
-              <button onclick="bukaModalEditAdmin('${a.id}')" class="px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 text-[10px] font-extrabold flex items-center gap-1 transition">
+              <button onclick="bukaModalEditAdmin('${escapeHtml(a.id)}')" class="px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 text-[10px] font-extrabold flex items-center gap-1 transition">
                 <i data-lucide="pencil" class="w-3 h-3"></i> Edit / Reset
               </button>
               ${!isSelf ? `
-                <button onclick="hapusAdmin('${a.id}', '${safeName}')" class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-[10px] font-extrabold flex items-center gap-1 transition">
+                <button onclick="hapusAdmin('${escapeHtml(a.id)}')" class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-[10px] font-extrabold flex items-center gap-1 transition">
                   <i data-lucide="trash-2" class="w-3 h-3"></i> Hapus
                 </button>
               ` : ''}
@@ -1320,12 +1345,13 @@
       loadAdminUsers();
     }
 
-    async function hapusAdmin(id, nama) {
+    async function hapusAdmin(id) {
       if (currentUser && currentUser.id === id) {
         showToast('Anda tidak bisa menghapus akun yang sedang dipakai login.');
         return;
       }
       const target = adminUsers.find(x => x.id === id);
+      const nama = target ? target.nama : 'akun ini';
       const superCount = adminUsers.filter(x => x.role === 'super_admin').length;
       if (target && target.role === 'super_admin' && superCount <= 1) {
         showToast('Tidak dapat menghapus Super Admin terakhir.');
