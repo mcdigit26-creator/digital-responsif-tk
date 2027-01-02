@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pengasuhan-digital-v12';
+const CACHE_NAME = 'pengasuhan-digital-v13';
 
 // File inti wajib agar aplikasi langsung terbuka offline
 const CORE_ASSETS = [
@@ -8,6 +8,7 @@ const CORE_ASSETS = [
   './admin.html',
   './notif-sound.js',
   './manifest.json',
+  './manifest-anak.json',
   './icon-192.png',
   './icon-512.png'
 ];

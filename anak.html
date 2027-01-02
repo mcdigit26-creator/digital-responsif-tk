@@ -5,6 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Mode Anak - Pengasuhan Digital Responsif</title>
   <link rel="icon" href="./icon-192.png" type="image/png" />
+  <link rel="manifest" href="./manifest-anak.json" />
+  <meta name="theme-color" content="#1E88E5" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Mode Anak" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -157,38 +163,75 @@
     </div>
   </div>
 
+  <!-- PERINGATAN WAKTU HAMPIR HABIS (5 MENIT / 1 MENIT) -->
+  <div id="time-warning-banner" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-[55] w-[92%] max-w-md bg-amber-400 text-slate-900 border-2 border-amber-500 rounded-2xl shadow-xl px-4 py-2.5 flex items-center justify-between gap-2 animate-pop-down">
+    <div class="flex items-center gap-2">
+      <span class="text-xl">⏳</span>
+      <p id="time-warning-text" class="text-xs md:text-sm font-black leading-snug"></p>
+    </div>
+    <button onclick="document.getElementById('time-warning-banner').classList.add('hidden')" class="p-1 text-slate-700">
+      <i data-lucide="x" class="w-4 h-4"></i>
+    </button>
+  </div>
+
+  <!-- MODAL PIN ORANG TUA (UNTUK LEPAS PERANGKAT) -->
+  <div id="pin-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-[65] flex items-center justify-center p-5">
+    <div class="bg-white w-full max-w-xs rounded-3xl p-5 shadow-2xl text-center">
+      <div class="w-12 h-12 mx-auto rounded-2xl bg-sky-100 text-[#1E88E5] flex items-center justify-center mb-2.5">
+        <i data-lucide="shield-check" class="w-6 h-6"></i>
+      </div>
+      <h3 class="text-base font-black text-slate-900">Masukkan PIN Orang Tua</h3>
+      <p class="text-xs text-slate-500 mt-1 mb-3">Aksi ini hanya untuk Ayah &amp; Bunda.</p>
+      <input id="pin-verify-input" type="password" inputmode="numeric" maxlength="4" placeholder="••••" onkeydown="if(event.key==='Enter') submitVerifyPin()" class="w-full bg-slate-50 border-2 border-slate-200 rounded-2xl px-4 py-3 text-center text-xl font-black tracking-[0.5em] focus:outline-none focus:border-[#1E88E5]" />
+      <p id="pin-verify-error" class="hidden text-xs font-bold text-rose-500 mt-2">PIN salah! Minta bantuan Ayah atau Bunda.</p>
+      <div class="grid grid-cols-2 gap-2 mt-4">
+        <button onclick="tutupPinModal()" class="py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-extrabold">Batal</button>
+        <button onclick="submitVerifyPin()" class="py-2.5 rounded-xl bg-[#1E88E5] text-white text-xs font-extrabold">Verifikasi</button>
+      </div>
+    </div>
+  </div>
+
   <!-- LAYAR KUNCI PENUH (Z-50, MENUTUPI VIDEO & GAME SEKETIKA) -->
   <div id="lock-screen" class="hidden fixed inset-0 bg-gradient-to-b from-rose-500 to-orange-500 z-50 flex flex-col items-center justify-center p-6 md:p-10 text-white text-center">
-    <div class="w-24 h-24 md:w-32 md:h-32 rounded-full bg-white/20 flex items-center justify-center mb-5 animate-bounce">
+    <div id="lock-icon-wrap" class="w-24 h-24 md:w-32 md:h-32 rounded-full bg-white/20 flex items-center justify-center mb-5 animate-bounce">
       <i data-lucide="lock" class="w-12 h-12 md:w-16 md:h-16 text-white"></i>
     </div>
     <h1 id="lock-title" class="text-2xl md:text-4xl font-black mb-2 md:mb-3">Waktu Gadget Selesai!</h1>
-    <p id="lock-subtitle" class="text-sm md:text-base font-semibold text-white/90 max-w-xs md:max-w-md leading-relaxed mb-6">
+    <p id="lock-subtitle" class="text-sm md:text-base font-semibold text-white/95 max-w-xs md:max-w-md leading-relaxed mb-4">
       Hebat sekali hari ini! Sekarang waktunya istirahat dari layar. Yuk ajak Ayah &amp; Bunda bermain aktivitas seru tanpa gadget!
     </p>
-    <div class="bg-white/15 backdrop-blur-sm rounded-2xl px-5 py-3 md:px-6 md:py-3.5 text-xs md:text-sm font-bold border border-white/25">
+    <div id="lock-countdown-box" class="hidden mb-4 bg-white/20 px-5 py-2 rounded-2xl text-lg md:text-2xl font-black tracking-wider"></div>
+    <div id="lock-footer-note" class="bg-white/15 backdrop-blur-sm rounded-2xl px-5 py-3 md:px-6 md:py-3.5 text-xs md:text-sm font-bold border border-white/25">
       Menunggu izin buka kunci / tambah waktu dari HP Orang Tua...
     </div>
+    <button onclick="bacakanPesanKunciLagi()" class="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white/20 hover:bg-white/30 text-xs font-extrabold transition">
+      <i data-lucide="volume-2" class="w-4 h-4"></i> Dengarkan Pesan
+    </button>
   </div>
 
   <!-- HEADER MODE ANAK (OTOMATIS MELEBAR DI TABLET) -->
   <header class="bg-white px-4 md:px-6 lg:px-8 py-3 md:py-3.5 shadow-xs border-b border-sky-100 sticky top-0 z-20">
-    <div class="max-w-md md:max-w-3xl lg:max-w-5xl mx-auto flex items-center justify-between">
-      <div class="flex items-center gap-2.5 md:gap-3.5">
-        <div class="w-10 h-10 md:w-12 md:h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center font-black text-lg md:text-2xl">🌟</div>
-        <div>
+    <div class="max-w-md md:max-w-3xl lg:max-w-5xl mx-auto flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 md:gap-3.5 min-w-0">
+        <div class="w-10 h-10 md:w-12 md:h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center font-black text-lg md:text-2xl shrink-0">🌟</div>
+        <div class="min-w-0">
           <div class="flex items-center gap-1.5">
-            <p class="text-[10px] md:text-xs font-extrabold text-sky-600 uppercase tracking-wider">Mode Anak Aman</p>
-            <span id="device-ratio-badge" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[9px] font-extrabold">
+            <p class="text-[10px] md:text-xs font-extrabold text-sky-600 uppercase tracking-wider truncate">Mode Anak Aman</p>
+            <span id="device-ratio-badge" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[9px] font-extrabold shrink-0">
               <span id="device-ratio-text">HP</span>
             </span>
           </div>
-          <h2 id="child-name-label" class="text-sm md:text-lg font-black text-slate-900 leading-tight">Halo, Ananda!</h2>
+          <h2 id="child-name-label" class="text-sm md:text-lg font-black text-slate-900 leading-tight truncate">Halo, Ananda!</h2>
         </div>
       </div>
-      <div id="timer-badge" class="px-3 md:px-4 py-1.5 md:py-2 rounded-2xl bg-[#E3F2FD] text-[#1E88E5] flex items-center gap-1.5 font-black text-xs md:text-sm shadow-xs">
-        <i data-lucide="clock" class="w-4 h-4 md:w-5 md:h-5"></i>
-        <span id="timer-display">--:--</span>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button onclick="toggleFullscreenAnak()" title="Layar Penuh" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center active:scale-95 transition">
+          <i data-lucide="maximize-2" class="w-4 h-4"></i>
+        </button>
+        <div id="timer-badge" class="px-3 md:px-4 py-1.5 md:py-2 rounded-2xl bg-[#E3F2FD] text-[#1E88E5] flex items-center gap-1.5 font-black text-xs md:text-sm shadow-xs">
+          <i data-lucide="clock" class="w-4 h-4 md:w-5 md:h-5"></i>
+          <span id="timer-display">--:--</span>
+        </div>
       </div>
     </div>
   </header>
@@ -576,9 +619,52 @@
     }
 
     function getIzinGame() {
-      const def = { memory: true, tebak: true, gambar: true };
+      const def = {
+        memory: true,
+        tebak: true,
+        gambar: true,
+        video: true,
+        bedtime_on: false,
+        bedtime_start: '20:00',
+        bedtime_end: '06:00',
+        lock_msg: 'Hebat sekali hari ini! Sekarang waktunya istirahat dari layar. Yuk ajak Ayah & Bunda bermain aktivitas seru tanpa gadget!',
+        pause_until: null,
+        pin_ortu: '',
+        usage_date: '',
+        usage_stats: {}
+      };
       if (!keluargaData || !keluargaData.izin_game) return def;
       return { ...def, ...keluargaData.izin_game };
+    }
+
+    function isWithinBedtimeAnak(cfg) {
+      if (!cfg || !cfg.bedtime_on || !cfg.bedtime_start || !cfg.bedtime_end) return false;
+      const now = new Date();
+      const cur = now.getHours() * 60 + now.getMinutes();
+      const [sh, sm] = String(cfg.bedtime_start).split(':').map(Number);
+      const [eh, em] = String(cfg.bedtime_end).split(':').map(Number);
+      if ([sh, sm, eh, em].some(isNaN)) return false;
+      const start = sh * 60 + sm;
+      const end = eh * 60 + em;
+      if (start === end) return false;
+      return start < end ? (cur >= start && cur < end) : (cur >= start || cur < end);
+    }
+
+    function getPauseRemainingSec(cfg) {
+      if (!cfg || !cfg.pause_until) return 0;
+      const ts = new Date(cfg.pause_until).getTime();
+      if (isNaN(ts)) return 0;
+      return Math.max(0, Math.ceil((ts - Date.now()) / 1000));
+    }
+
+    function toggleFullscreenAnak() {
+      try {
+        if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        } else if (document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        }
+      } catch (e) {}
     }
 
     function extractYouTubeId(url) {
@@ -721,6 +807,7 @@
         tandaiPesanDibacaAnak();
         requestAnimationFrame(() => scrollChatAnakKeBawah());
       }
+      if (keluargaData && typeof syncTelemetryOnly === 'function') syncTelemetryOnly();
     }
 
     // ==================== OBROLAN ANAK & ORANG TUA (OPSI A) ====================
@@ -926,8 +1013,23 @@
     }
 
     function renderVideoList() {
-      const videos = daftarKonten.filter(x => x.tipe === 'video');
+      const cfg = getIzinGame();
       const vContainer = document.getElementById('video-list');
+      if (cfg.video === false) {
+        activeVideoId = null;
+        const iframe = document.getElementById('yt-iframe');
+        if (iframe) iframe.src = '';
+        applyVideoLayoutClasses();
+        vContainer.innerHTML = `
+          <div class="col-span-full bg-white rounded-2xl p-6 md:p-10 text-center border border-slate-100">
+            <p class="text-3xl mb-1.5">🌙</p>
+            <p class="text-xs md:text-sm font-black text-slate-700">Menu Tontonan Sedang Diistirahatkan</p>
+            <p class="text-[11px] md:text-xs text-slate-400 mt-1">Ayah &amp; Bunda sedang membatasi video sementara waktu.</p>
+          </div>`;
+        return;
+      }
+
+      const videos = daftarKonten.filter(x => x.tipe === 'video');
       applyVideoLayoutClasses();
 
       if (videos.length === 0) {
@@ -1033,12 +1135,15 @@
       putarVideo(ytId, v.judul || 'Video Anak');
     }
 
+    let activeVideoTitle = '';
     function putarVideo(ytId, judul = '') {
-      if (isTerkunci()) return;
+      if (isTerkunci() || getIzinGame().video === false) return;
       activeVideoId = ytId;
+      activeVideoTitle = judul || 'Video Anak';
       document.getElementById('yt-iframe').src = `https://www.youtube.com/embed/${ytId}?autoplay=1&rel=0&modestbranding=1`;
-      document.getElementById('playing-video-title').textContent = judul || 'Sedang Memutar Video';
+      document.getElementById('playing-video-title').textContent = activeVideoTitle;
       renderVideoList();
+      if (typeof syncTelemetryOnly === 'function') syncTelemetryOnly(activeVideoTitle);
       document.getElementById('video-player-wrapper').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
 
@@ -1069,6 +1174,7 @@
       if (key === 'memory') initMemoryGame();
       if (key === 'tebak') initTebakGame();
       if (key === 'gambar') setTimeout(initDrawGame, 60);
+      if (keluargaData && typeof syncTelemetryOnly === 'function') syncTelemetryOnly();
     }
 
     function tutupBuiltinGame() {
@@ -1079,6 +1185,7 @@
       activeBuiltinGame = null;
       if (modal) modal.classList.add('hidden');
       try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
+      if (keluargaData && typeof syncTelemetryOnly === 'function') syncTelemetryOnly();
     }
 
     // ==================== GAME 1: COCOKKAN KARTU ====================
@@ -1302,7 +1409,28 @@
       if (drawCtx) drawCtx.clearRect(0, 0, c.width, c.height);
     }
 
-    // ==================== TIMER, LOCK & REALTIME ====================
+    // ==================== TIMER, LOCK, BEDTIME, PAUSE, PIN & REALTIME ====================
+    let warned5m = false;
+    let warned1m = false;
+    let lastLockKey = '';
+    let lastTelemetryPush = 0;
+
+    function getActiveModuleKey() {
+      if (document.hidden) return null;
+      if (activeBuiltinGame) return activeBuiltinGame; // 'memory' | 'tebak' | 'gambar'
+      if (activeTab === 'chat') return 'chat';
+      return 'video';
+    }
+
+    function getActiveModuleLabel() {
+      if (document.hidden) return 'Layar Tersembunyi';
+      if (activeBuiltinGame === 'memory') return 'Main Cocokkan Kartu';
+      if (activeBuiltinGame === 'tebak') return 'Main Tebak Ceria';
+      if (activeBuiltinGame === 'gambar') return 'Menggambar Bebas';
+      if (activeTab === 'chat') return 'Buka Pesan Bunda';
+      return activeVideoId ? 'Menonton Video' : 'Menu Tontonan';
+    }
+
     function getTotalBatasMenit() {
       if (!keluargaData) return 60;
       return Math.max(0, (keluargaData.batas_harian_menit || 60) + (keluargaData.tambahan_menit || 0));
@@ -1315,13 +1443,55 @@
       return Math.max(0, totalBatasDetik - terpakaiDetik);
     }
 
+    function getLockReason() {
+      if (!keluargaData) return '';
+      const cfg = getIzinGame();
+      if (keluargaData.status_kunci === true) return 'manual';
+      if (getPauseRemainingSec(cfg) > 0) return 'pause';
+      if (isWithinBedtimeAnak(cfg)) return 'bedtime';
+      if (getSisaDetik() <= 0) return 'quota';
+      return '';
+    }
+
     function isTerkunci() {
-      if (!keluargaData) return false;
-      return keluargaData.status_kunci === true || getSisaDetik() <= 0;
+      return !!getLockReason();
+    }
+
+    function bacakanPesanKunciLagi() {
+      const title = document.getElementById('lock-title').textContent || '';
+      const sub = document.getElementById('lock-subtitle').textContent || '';
+      speakID(`${title}. ${sub}`);
+    }
+
+    function updateWarningBanner(sisaDetik) {
+      const banner = document.getElementById('time-warning-banner');
+      const txt = document.getElementById('time-warning-text');
+      if (!banner || !txt) return;
+      if (isTerkunci()) {
+        banner.classList.add('hidden');
+        return;
+      }
+      if (sisaDetik > 300) warned5m = false;
+      if (sisaDetik > 60) warned1m = false;
+
+      if (sisaDetik <= 60 && sisaDetik > 0 && !warned1m) {
+        warned1m = true;
+        txt.textContent = '1 menit lagi waktu gadget selesai ya, Nak!';
+        banner.classList.remove('hidden');
+        playChime();
+        speakID('Tinggal satu menit lagi waktu gadget selesai ya, Nak. Bersiap istirahat.');
+      } else if (sisaDetik <= 300 && sisaDetik > 60 && !warned5m) {
+        warned5m = true;
+        txt.textContent = '5 menit lagi waktu gadget selesai. Siap-siap yuk!';
+        banner.classList.remove('hidden');
+        playChime();
+        speakID('Lima menit lagi waktu gadget selesai ya, Nak.');
+      }
     }
 
     function updateUI() {
       if (!keluargaData) return;
+      const cfg = getIzinGame();
       document.getElementById('child-name-label').textContent = `Halo, ${keluargaData.nama_anak}!`;
 
       const totalBatas = getTotalBatasMenit();
@@ -1337,18 +1507,81 @@
       const pct = totalBatas > 0 ? Math.min(100, Math.round((terpakaiMenit / totalBatas) * 100)) : 100;
       document.getElementById('quota-bar').style.width = `${pct}%`;
 
-      if (activeBuiltinGame && getIzinGame()[activeBuiltinGame] === false) tutupBuiltinGame();
+      if (activeBuiltinGame && cfg[activeBuiltinGame] === false) tutupBuiltinGame();
+      if (activeVideoId && cfg.video === false) hentikanVideo();
 
+      const reason = getLockReason();
       const lockEl = document.getElementById('lock-screen');
-      if (isTerkunci()) {
+      const titleEl = document.getElementById('lock-title');
+      const subEl = document.getElementById('lock-subtitle');
+      const cdBox = document.getElementById('lock-countdown-box');
+      const footEl = document.getElementById('lock-footer-note');
+
+      if (reason) {
         hentikanVideo();
         tutupBuiltinGame();
-        document.getElementById('lock-title').textContent =
-          keluargaData.status_kunci ? 'HP Dikunci oleh Orang Tua' : 'Waktu Gadget Selesai!';
+        const customMsg = (cfg.lock_msg || '').trim() || 'Hebat sekali hari ini! Sekarang waktunya istirahat dari layar. Yuk ajak Ayah & Bunda bermain aktivitas seru tanpa gadget!';
+
+        if (reason === 'pause') {
+          const pSec = getPauseRemainingSec(cfg);
+          const pm = String(Math.floor(pSec / 60)).padStart(2, '0');
+          const ps = String(pSec % 60).padStart(2, '0');
+          titleEl.textContent = 'Waktunya Istirahat Sebentar! ⏸️';
+          subEl.textContent = 'Ayah & Bunda memanggil untuk istirahat mata sebentar ya, Nak.';
+          cdBox.textContent = `${pm}:${ps}`;
+          cdBox.classList.remove('hidden');
+          footEl.textContent = 'Akan terbuka otomatis setelah waktu jeda selesai.';
+        } else if (reason === 'bedtime') {
+          titleEl.textContent = 'Waktunya Tidur & Istirahat 🌙';
+          subEl.textContent = customMsg;
+          cdBox.classList.add('hidden');
+          footEl.textContent = `Jadwal bebas gadget: ${cfg.bedtime_start} – ${cfg.bedtime_end}`;
+        } else if (reason === 'manual') {
+          titleEl.textContent = 'Mode Anak Dikunci Orang Tua 🔒';
+          subEl.textContent = customMsg;
+          cdBox.classList.add('hidden');
+          footEl.textContent = 'Menunggu izin buka kunci dari HP Orang Tua...';
+        } else {
+          titleEl.textContent = 'Waktu Gadget Selesai!';
+          subEl.textContent = customMsg;
+          cdBox.classList.add('hidden');
+          footEl.textContent = 'Menunggu izin tambah waktu dari HP Orang Tua...';
+        }
+
         lockEl.classList.remove('hidden');
+        if (lastLockKey !== reason) {
+          lastLockKey = reason;
+          playChime();
+          setTimeout(() => {
+            if (getLockReason() === reason) bacakanPesanKunciLagi();
+          }, 420);
+        }
       } else {
+        lastLockKey = '';
         lockEl.classList.add('hidden');
+        updateWarningBanner(sisaDetik);
       }
+    }
+
+    async function syncTelemetryOnly(videoTitle = '') {
+      if (!keluargaData) return;
+      const nowMs = Date.now();
+      if (!videoTitle && nowMs - lastTelemetryPush < 8000) return;
+      lastTelemetryPush = nowMs;
+      try {
+        const { data: fresh } = await db.from('keluarga').select('izin_game').eq('id', keluargaData.id).single();
+        const baseCfg = (fresh && fresh.izin_game && typeof fresh.izin_game === 'object') ? fresh.izin_game : (keluargaData.izin_game || {});
+        const merged = {
+          ...baseCfg,
+          live_activity: getActiveModuleLabel(),
+          ...(videoTitle ? { live_video_title: videoTitle } : {})
+        };
+        keluargaData.izin_game = merged;
+        await db.from('keluarga').update({
+          izin_game: merged,
+          anak_online_terakhir: new Date().toISOString()
+        }).eq('id', keluargaData.id);
+      } catch (e) {}
     }
 
     async function syncPemakaianKeSupabase() {
@@ -1358,9 +1591,29 @@
       const menitBaru = (keluargaData.menit_terpakai || 0) + tambahMenit;
       keluargaData.menit_terpakai = menitBaru;
 
+      const today = getTodayISO();
+      let mergedCfg = keluargaData.izin_game || {};
+      try {
+        const { data: fresh } = await db.from('keluarga').select('izin_game').eq('id', keluargaData.id).single();
+        const baseCfg = (fresh && fresh.izin_game && typeof fresh.izin_game === 'object') ? fresh.izin_game : mergedCfg;
+        const stats = (baseCfg.usage_date === today && baseCfg.usage_stats && typeof baseCfg.usage_stats === 'object') ? { ...baseCfg.usage_stats } : {};
+        const modKey = getActiveModuleKey();
+        if (modKey) {
+          stats[modKey] = (parseInt(stats[modKey]) || 0) + tambahMenit;
+        }
+        mergedCfg = {
+          ...baseCfg,
+          live_activity: getActiveModuleLabel(),
+          usage_date: today,
+          usage_stats: stats
+        };
+        keluargaData.izin_game = mergedCfg;
+      } catch (e) {}
+
       await db.from('keluarga').update({
         menit_terpakai: menitBaru,
-        tanggal_main: getTodayISO(),
+        izin_game: mergedCfg,
+        tanggal_main: today,
         anak_online_terakhir: new Date().toISOString()
       }).eq('id', keluargaData.id);
     }
@@ -1392,6 +1645,7 @@
           if (keluargaData && keluargaData.kode_keluarga && keluargaData.kode_keluarga !== prevKode) {
             localStorage.setItem('pdr_anak_kode', keluargaData.kode_keluarga);
           }
+          renderVideoList();
           renderGameList();
           updateUI();
         })
@@ -1446,10 +1700,18 @@
 
       const today = getTodayISO();
       if (data.tanggal_main !== today) {
+        const cleanCfg = {
+          ...(data.izin_game && typeof data.izin_game === 'object' ? data.izin_game : {}),
+          pause_until: null,
+          usage_date: today,
+          usage_stats: {},
+          live_video_title: ''
+        };
         const { data: updated } = await db.from('keluarga').update({
           menit_terpakai: 0,
           tambahan_menit: 0,
           status_kunci: false,
+          izin_game: cleanCfg,
           tanggal_main: today,
           anak_online_terakhir: new Date().toISOString()
         }).eq('id', data.id).select().single();
@@ -1467,6 +1729,7 @@
       updateUI();
       mulaiTimer();
       subscribeRealtime();
+      syncTelemetryOnly();
       return true;
     }
 
@@ -1486,9 +1749,45 @@
     }
 
     function lepasPairing() {
+      const cfg = getIzinGame();
+      if (cfg.pin_ortu && /^\d{4}$/.test(String(cfg.pin_ortu))) {
+        document.getElementById('pin-verify-input').value = '';
+        document.getElementById('pin-verify-error').classList.add('hidden');
+        document.getElementById('pin-modal').classList.remove('hidden');
+        lucide.createIcons();
+        return;
+      }
       if (!confirm('Lepas perangkat anak dari kode keluarga ini?')) return;
       localStorage.removeItem('pdr_anak_kode');
       location.reload();
+    }
+
+    function tutupPinModal() {
+      document.getElementById('pin-modal').classList.add('hidden');
+    }
+
+    function submitVerifyPin() {
+      const cfg = getIzinGame();
+      const input = (document.getElementById('pin-verify-input').value || '').trim();
+      const errEl = document.getElementById('pin-verify-error');
+      if (input !== String(cfg.pin_ortu)) {
+        errEl.classList.remove('hidden');
+        return;
+      }
+      errEl.classList.add('hidden');
+      tutupPinModal();
+      localStorage.removeItem('pdr_anak_kode');
+      location.reload();
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (keluargaData) syncTelemetryOnly();
+    });
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+      });
     }
 
     window.addEventListener('resize', () => {

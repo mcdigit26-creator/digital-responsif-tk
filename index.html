@@ -521,7 +521,7 @@
         appState.parental.extraMinutes = (kel.tanggal_main === todayISO) ? (kel.tambahan_menit || 0) : 0;
         appState.parental.usedMinutesLive = (kel.tanggal_main === todayISO) ? (kel.menit_terpakai || 0) : 0;
         appState.parental.lastOnline = kel.anak_online_terakhir || null;
-        appState.parental.izinGame = Object.assign({ memory: true, tebak: true, gambar: true }, kel.izin_game || {});
+        appState.parental.izinGame = Object.assign({}, DEFAULT_CHILD_CONFIG, kel.izin_game || {});
 
         const [resJurnal, resCheck, resAkt, resChat, resKonten] = await Promise.all([
           db.from('jurnal_gadget').select('*').eq('keluarga_id', currentKeluargaId).order('created_at', { ascending: false }),
@@ -2290,6 +2290,50 @@
     }
 
     // ---------- SUB-VIEW: ATURAN GADGET & PARENTAL CONTROL ----------
+    const DEFAULT_CHILD_CONFIG = {
+      memory: true,
+      tebak: true,
+      gambar: true,
+      video: true,
+      bedtime_on: false,
+      bedtime_start: '20:00',
+      bedtime_end: '06:00',
+      lock_msg: 'Hebat sekali hari ini! Sekarang waktunya istirahat dari layar. Yuk ajak Ayah & Bunda bermain aktivitas seru tanpa gadget!',
+      pause_until: null,
+      pin_ortu: '',
+      setup_family_link: false,
+      setup_install_pwa: false,
+      setup_app_pinning: false,
+      setup_dns_family: false,
+      live_activity: '',
+      live_video_title: '',
+      usage_date: '',
+      usage_stats: {}
+    };
+
+    function getChildConfig() {
+      return Object.assign({}, DEFAULT_CHILD_CONFIG, appState.parental.izinGame || {});
+    }
+
+    function isWithinBedtime(cfg) {
+      if (!cfg || !cfg.bedtime_on || !cfg.bedtime_start || !cfg.bedtime_end) return false;
+      const now = new Date();
+      const cur = now.getHours() * 60 + now.getMinutes();
+      const [sh, sm] = cfg.bedtime_start.split(':').map(Number);
+      const [eh, em] = cfg.bedtime_end.split(':').map(Number);
+      if ([sh, sm, eh, em].some(isNaN)) return false;
+      const start = sh * 60 + sm;
+      const end = eh * 60 + em;
+      if (start === end) return false;
+      return start < end ? (cur >= start && cur < end) : (cur >= start || cur < end);
+    }
+
+    function isPauseActive(cfg) {
+      if (!cfg || !cfg.pause_until) return false;
+      const ts = new Date(cfg.pause_until).getTime();
+      return !isNaN(ts) && ts > Date.now();
+    }
+
     function subscribeKeluargaRealtime() {
       if (keluargaSubscription || !currentKeluargaId) return;
       keluargaSubscription = db
@@ -2307,10 +2351,34 @@
           appState.parental.extraMinutes = (kel.tanggal_main === todayISO) ? (kel.tambahan_menit || 0) : 0;
           appState.parental.usedMinutesLive = (kel.tanggal_main === todayISO) ? (kel.menit_terpakai || 0) : 0;
           appState.parental.lastOnline = kel.anak_online_terakhir || null;
-          appState.parental.izinGame = Object.assign({ memory: true, tebak: true, gambar: true }, kel.izin_game || {});
-          if (appState.activeSubView === 'aturan') render();
+          appState.parental.izinGame = Object.assign({}, DEFAULT_CHILD_CONFIG, kel.izin_game || {});
+          const activeId = document.activeElement ? document.activeElement.id : '';
+          const isEditingAturan = ['lock-msg-input', 'pin-ortu-input', 'bedtime-start', 'bedtime-end', 'cv-title', 'cv-url'].includes(activeId);
+          if (appState.activeSubView === 'aturan' && !isEditingAturan) render();
         })
         .subscribe();
+    }
+
+    async function patchChildConfig(patch, successMsg = '') {
+      if (!currentKeluargaId) {
+        appState.parental.izinGame = Object.assign(getChildConfig(), patch);
+        render();
+        showToast('Perubahan disimpan sementara (mode pratinjau).');
+        return false;
+      }
+      const prev = Object.assign({}, getChildConfig());
+      const merged = Object.assign({}, prev, patch);
+      appState.parental.izinGame = merged;
+      render();
+      const { error } = await db.from('keluarga').update({ izin_game: merged }).eq('id', currentKeluargaId);
+      if (error) {
+        appState.parental.izinGame = prev;
+        render();
+        showToast('Gagal menyimpan pengaturan. Cek koneksi internet.');
+        return false;
+      }
+      if (successMsg) showToast(successMsg);
+      return true;
     }
 
     function extractYouTubeIdParent(url) {
@@ -2321,20 +2389,87 @@
       return m ? m[1] : null;
     }
 
+    function detectClientOS() {
+      const ua = navigator.userAgent || '';
+      if (/iPad|iPhone|iPod/i.test(ua)) return 'ios';
+      if (/Android/i.test(ua)) return 'android';
+      return 'other';
+    }
+
     function renderAturanView() {
       const p = appState.parental;
+      const cfg = getChildConfig();
+      const todayISO = getTodayISO();
       const totalQuotaToday = Math.max(0, (p.dailyLimit || 60) + (p.extraMinutes || 0));
       const usedLive = p.usedMinutesLive || 0;
       const sisaMenit = Math.max(0, totalQuotaToday - usedLive);
-      const isLockedNow = p.isLocked || sisaMenit <= 0;
-      const izin = p.izinGame || { memory: true, tebak: true, gambar: true };
+      const bedtimeNow = isWithinBedtime(cfg);
+      const pauseNow = isPauseActive(cfg);
+      const pauseMinsLeft = pauseNow ? Math.max(1, Math.ceil((new Date(cfg.pause_until).getTime() - Date.now()) / 60000)) : 0;
+      const isLockedNow = p.isLocked || sisaMenit <= 0 || bedtimeNow || pauseNow;
       const editingVid = p.editingVideoId ? p.childVideos.find(v => v.id === p.editingVideoId) : null;
 
-      const gameItems = [
-        { key: 'memory', name: 'Cocokkan Kartu', desc: 'Memory match hewan & buah', emoji: '🃏' },
-        { key: 'tebak', name: 'Tebak Ceria Bersuara', desc: 'Tebak warna, angka & hewan', emoji: '🔊' },
-        { key: 'gambar', name: 'Papan Gambar Ceria', desc: 'Kanvas warna & stempel lucu', emoji: '🎨' }
+      let statusLabel = 'Mode Anak Aktif';
+      if (p.isLocked) statusLabel = 'Terkunci Paksa';
+      else if (pauseNow) statusLabel = `Istirahat (${pauseMinsLeft} mnt)`;
+      else if (bedtimeNow) statusLabel = 'Jam Tidur';
+      else if (sisaMenit <= 0) statusLabel = 'Kuota Habis';
+
+      const isOnlineNow = p.lastOnline && (Date.now() - new Date(p.lastOnline).getTime() < 2 * 60 * 1000);
+      const usageStats = (cfg.usage_date === todayISO && cfg.usage_stats && typeof cfg.usage_stats === 'object') ? cfg.usage_stats : {};
+      const moduleRows = [
+        { key: 'video', label: 'Tontonan Video', emoji: '🎬', desc: 'Tab video YouTube pilihan di Mode Anak' },
+        { key: 'memory', label: 'Cocokkan Kartu', emoji: '🃏', desc: 'Memory match hewan & buah' },
+        { key: 'tebak', label: 'Tebak Ceria Bersuara', emoji: '🔊', desc: 'Tebak warna, angka & hewan' },
+        { key: 'gambar', label: 'Papan Gambar Ceria', emoji: '🎨', desc: 'Kanvas warna & stempel lucu' }
       ];
+      const monitoringItems = [
+        { key: 'video', label: 'Video', emoji: '🎬', min: parseInt(usageStats.video) || 0, color: 'bg-rose-500' },
+        { key: 'memory', label: 'Cocokkan', emoji: '🃏', min: parseInt(usageStats.memory) || 0, color: 'bg-amber-500' },
+        { key: 'tebak', label: 'Tebak Ceria', emoji: '🔊', min: parseInt(usageStats.tebak) || 0, color: 'bg-purple-500' },
+        { key: 'gambar', label: 'Gambar', emoji: '🎨', min: parseInt(usageStats.gambar) || 0, color: 'bg-emerald-500' },
+        { key: 'chat', label: 'Pesan', emoji: '💌', min: parseInt(usageStats.chat) || 0, color: 'bg-pink-500' }
+      ];
+      const maxModMin = Math.max(1, ...monitoringItems.map(x => x.min));
+
+      const clientOS = detectClientOS();
+      const setupItems = [
+        {
+          key: 'setup_family_link',
+          title: clientOS === 'ios' ? '1. Apple Screen Time (Batas Seluruh HP)' : '1. Google Family Link (Gratis — Kunci Seluruh HP)',
+          desc: clientOS === 'ios'
+            ? 'Buka Pengaturan → Durasi Layar → Atur Batas Aplikasi & Waktu Henti untuk memblokir TikTok, Roblox, dan YouTube.'
+            : 'Wajib untuk mengunci seluruh HP anak setelah 60 menit & memblokir TikTok, Roblox, serta YouTube reguler dari HP orang tua.',
+          actionLabel: clientOS === 'ios' ? '' : 'Buka Google Family Link',
+          actionUrl: clientOS === 'ios' ? '' : 'https://families.google.com/familylink/'
+        },
+        {
+          key: 'setup_install_pwa',
+          title: '2. Pasang Mode Anak sebagai Aplikasi',
+          desc: clientOS === 'ios'
+            ? 'Di HP anak, buka link Mode Anak lewat Safari → tombol Bagikan → "Tambah ke Layar Utama".'
+            : 'Di HP anak, buka link Mode Anak lewat Chrome → menu ⋮ → "Tambahkan ke layar utama / Install aplikasi".',
+          actionLabel: '',
+          actionUrl: ''
+        },
+        {
+          key: 'setup_app_pinning',
+          title: clientOS === 'ios' ? '3. Aktifkan Akses Terpandu (Guided Access)' : '3. Aktifkan Sematkan Aplikasi (App Pinning)',
+          desc: clientOS === 'ios'
+            ? 'Pengaturan → Aksesibilitas → Akses Terpandu → ON. Klik tombol samping 3x saat di Mode Anak agar tidak bisa keluar.'
+            : 'Pengaturan → Keamanan → Sematkan Aplikasi (ON). Di tombol Recent Apps, ketuk ikon Mode Anak → "Sematkan" agar anak tidak pindah ke aplikasi lain.',
+          actionLabel: '',
+          actionUrl: ''
+        },
+        {
+          key: 'setup_dns_family',
+          title: '4. Filter Konten Berbahaya (AdGuard Family DNS)',
+          desc: 'Gratis tanpa APK! Di HP anak buka Pengaturan → Jaringan → DNS Pribadi (Private DNS) → pilih Nama host penyedia dan isi: family.adguard-dns.com',
+          actionLabel: 'Salin DNS Keluarga',
+          copyValue: 'family.adguard-dns.com'
+        }
+      ];
+      const setupDoneCount = setupItems.filter(s => !!cfg[s.key]).length;
 
       return `
         <div class="animate-fade-in">
@@ -2342,35 +2477,38 @@
             <button onclick="goBack()" class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center"><i data-lucide="arrow-left" class="w-5 h-5"></i></button>
             <div>
               <h1 class="text-sm font-extrabold">Aturan & Kontrol HP Anak</h1>
-              <p class="text-[10px] text-purple-100">Kontrol Jarak Jauh, Izin Game & Video Anak</p>
+              <p class="text-[10px] text-purple-100">Kontrol Jarak Jauh, Jadwal, PIN & Proteksi Penuh</p>
             </div>
           </div>
 
           <div class="px-5 pt-4 pb-6 space-y-4">
             <!-- 1. PANEL KONTROL JARAK JAUH HP ANAK -->
             <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-xs space-y-3">
-              <div class="flex items-center justify-between">
+              <div class="flex items-center justify-between gap-2">
                 <h3 class="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
-                  <i data-lucide="radio" class="w-4 h-4 text-[#AB47BC]"></i> Kontrol Jarak Jauh HP Anak
+                  <i data-lucide="radio" class="w-4 h-4 text-[#AB47BC]"></i> Kontrol Jarak Jauh Mode Anak
                 </h3>
-                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${isLockedNow ? 'bg-rose-100 text-rose-600' : 'bg-[#E8F5E9] text-[#43A047]'} flex items-center gap-1">
+                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${isLockedNow ? 'bg-rose-100 text-rose-600' : 'bg-[#E8F5E9] text-[#43A047]'} flex items-center gap-1 shrink-0">
                   <span class="w-1.5 h-1.5 rounded-full ${isLockedNow ? 'bg-rose-500' : 'bg-emerald-500 animate-pulse'}"></span>
-                  ${p.isLocked ? 'Terkunci Paksa' : (sisaMenit <= 0 ? 'Kuota Habis' : 'Mode Anak Aktif')}
+                  ${statusLabel}
                 </span>
               </div>
 
               <!-- Info Perangkat & Sisa Waktu Live -->
               <div class="flex items-center justify-between bg-slate-50 p-3 rounded-xl border border-slate-100">
-                <div class="flex items-center gap-2.5">
+                <div class="flex items-center gap-2.5 min-w-0">
                   <div class="w-10 h-10 rounded-xl bg-[#E3F2FD] text-[#1E88E5] flex items-center justify-center shrink-0">
                     <i data-lucide="tablet-smartphone" class="w-5 h-5"></i>
                   </div>
-                  <div>
-                    <p class="text-xs font-extrabold text-slate-800">${escapeHtml(p.deviceName)}</p>
-                    <p class="text-[10px] text-slate-500">${escapeHtml(p.childName)} • ${p.lastOnline ? 'Aktif ' + formatTimeLabel(p.lastOnline) : 'Belum terhubung'}</p>
+                  <div class="min-w-0">
+                    <p class="text-xs font-extrabold text-slate-800 truncate">${escapeHtml(p.deviceName)}</p>
+                    <p class="text-[10px] text-slate-500 truncate">
+                      ${isOnlineNow ? '<span class="text-emerald-600 font-bold">● Online</span>' : (p.lastOnline ? 'Aktif ' + formatTimeLabel(p.lastOnline) : 'Belum terhubung')}
+                      ${cfg.live_activity ? ' • ' + escapeHtml(cfg.live_activity) : ''}
+                    </p>
                   </div>
                 </div>
-                <div class="text-right">
+                <div class="text-right shrink-0 pl-2">
                   <p class="text-[10px] font-bold text-slate-400">Sisa Hari Ini</p>
                   <p class="text-sm font-black ${sisaMenit <= 5 ? 'text-rose-500' : 'text-[#1E88E5]'}">${sisaMenit} mnt</p>
                 </div>
@@ -2379,16 +2517,17 @@
               <!-- Tombol Kunci / Buka Kunci Instan -->
               <button onclick="toggleRemoteLock()" class="w-full py-3 rounded-xl font-extrabold text-xs text-white shadow-sm flex items-center justify-center gap-2 active:scale-[0.98] transition ${p.isLocked ? 'bg-[#43A047] hover:bg-emerald-700' : 'bg-[#EF5350] hover:bg-rose-600'}">
                 <i data-lucide="${p.isLocked ? 'unlock' : 'lock'}" class="w-4 h-4"></i>
-                ${p.isLocked ? 'Buka Kunci HP Anak Sekarang' : 'Kunci HP Anak Sekarang'}
+                ${p.isLocked ? 'Buka Kunci Mode Anak Sekarang' : 'Kunci Mode Anak Sekarang'}
               </button>
 
-              <!-- Tombol Tambah / Kurangi Waktu Sesi Hari Ini -->
-              <div class="grid grid-cols-3 gap-2">
-                <button onclick="adjustExtraMinutes(-15)" class="py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-[11px] font-extrabold text-slate-700 active:scale-95 transition">- 15 mnt</button>
-                <button onclick="adjustExtraMinutes(15)" class="py-2 rounded-xl bg-[#E3F2FD] hover:bg-blue-100 text-[11px] font-extrabold text-[#1E88E5] active:scale-95 transition">+ 15 mnt</button>
-                <button onclick="resetChildTimerToday()" class="py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-[11px] font-extrabold text-amber-700 active:scale-95 transition">Reset</button>
+              <!-- Tombol Tambah / Kurangi / Pause / Reset Waktu Sesi Hari Ini -->
+              <div class="grid grid-cols-4 gap-1.5">
+                <button onclick="adjustExtraMinutes(-15)" class="py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-[10px] font-extrabold text-slate-700 active:scale-95 transition">-15 mnt</button>
+                <button onclick="adjustExtraMinutes(15)" class="py-2 rounded-xl bg-[#E3F2FD] hover:bg-blue-100 text-[10px] font-extrabold text-[#1E88E5] active:scale-95 transition">+15 mnt</button>
+                <button onclick="triggerRemotePause()" class="py-2 rounded-xl ${pauseNow ? 'bg-emerald-50 text-emerald-700' : 'bg-purple-50 text-[#AB47BC]'} hover:opacity-90 text-[10px] font-extrabold active:scale-95 transition">${pauseNow ? 'Lanjut' : 'Jeda 5m'}</button>
+                <button onclick="resetChildTimerToday()" class="py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-[10px] font-extrabold text-amber-700 active:scale-95 transition">Reset</button>
               </div>
-              <p class="text-[10px] text-slate-400 text-center">Terpakai: <strong>${usedLive} mnt</strong> dari total kuota hari ini <strong>${totalQuotaToday} mnt</strong>${p.extraMinutes !== 0 ? ` (koreksi ${p.extraMinutes > 0 ? '+' : ''}${p.extraMinutes} mnt)` : ''}.</p>
+              <p class="text-[10px] text-slate-400 text-center">Terpakai: <strong>${usedLive} mnt</strong> dari kuota hari ini <strong>${totalQuotaToday} mnt</strong>${p.extraMinutes !== 0 ? ` (koreksi ${p.extraMinutes > 0 ? '+' : ''}${p.extraMinutes} mnt)` : ''}.</p>
 
               <!-- Tombol Pairing Mode Anak -->
               <button onclick="showChildPairingModal()" class="w-full py-2.5 rounded-xl border border-purple-200 bg-purple-50 hover:bg-purple-100 text-[#AB47BC] text-xs font-extrabold flex items-center justify-center gap-1.5 active:scale-95 transition">
@@ -2396,41 +2535,117 @@
               </button>
             </div>
 
-            <!-- 2. PENGATURAN BATAS WAKTU HARIAN STANDAR -->
-            <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-xs">
-              <div class="flex items-center justify-between mb-2">
-                <h3 class="text-xs font-extrabold text-slate-800">Batas Waktu Harian Standar</h3>
-                <span id="daily-limit-label" class="text-sm font-black text-[#1E88E5]">${p.dailyLimit} Menit</span>
+            <!-- 2. MONITORING LIVE PENGGUNAAN PER FITUR -->
+            <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-xs space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
+                  <i data-lucide="activity" class="w-4 h-4 text-[#1E88E5]"></i> Monitoring Aktivitas Hari Ini
+                </h3>
+                <button onclick="syncLiveUsageToJournal()" class="text-[10px] font-extrabold px-2.5 py-1 rounded-lg bg-[#E3F2FD] hover:bg-blue-100 text-[#1E88E5] transition">
+                  Catat ke Jurnal
+                </button>
               </div>
-              <input type="range" min="15" max="120" step="5" value="${p.dailyLimit}" oninput="previewDailyLimit(this.value)" onchange="updateDailyLimit(this.value)" class="w-full accent-[#1E88E5] cursor-pointer" />
-              <div class="flex items-center justify-between gap-2 mt-3">
-                <button onclick="adjustDailyLimit(-15)" class="flex-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 transition">- 15 Menit</button>
-                <button onclick="adjustDailyLimit(15)" class="flex-1 py-2 rounded-xl bg-[#E3F2FD] hover:bg-blue-100 text-xs font-bold text-[#1E88E5] transition">+ 15 Menit</button>
+              ${cfg.live_video_title ? `<p class="text-[10px] bg-rose-50 text-rose-700 px-2.5 py-1.5 rounded-lg font-bold truncate">🎬 Terakhir ditonton: ${escapeHtml(cfg.live_video_title)}</p>` : ''}
+              <div class="space-y-2">
+                ${monitoringItems.map(item => `
+                  <div class="space-y-0.5">
+                    <div class="flex items-center justify-between text-[10px] font-bold text-slate-600">
+                      <span>${item.emoji} ${item.label}</span>
+                      <span class="text-slate-800 font-extrabold">${item.min} mnt</span>
+                    </div>
+                    <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                      <div class="h-full ${item.color} rounded-full transition-all" style="width: ${item.min > 0 ? Math.max(8, Math.round((item.min / maxModMin) * 100)) : 0}%"></div>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+              <p class="text-[10px] text-slate-400">Untuk laporan durasi semua aplikasi lain (TikTok, Roblox, YouTube reguler), pantau melalui <strong>Google Family Link / Screen Time</strong> di panduan bawah.</p>
+            </div>
+
+            <!-- 3. BATAS WAKTU HARIAN, JADWAL TIDUR & PESAN KUNCI -->
+            <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-xs space-y-4">
+              <div>
+                <div class="flex items-center justify-between mb-2">
+                  <h3 class="text-xs font-extrabold text-slate-800">Batas Waktu Harian Standar</h3>
+                  <span id="daily-limit-label" class="text-sm font-black text-[#1E88E5]">${p.dailyLimit} Menit</span>
+                </div>
+                <input type="range" min="15" max="120" step="5" value="${p.dailyLimit}" oninput="previewDailyLimit(this.value)" onchange="updateDailyLimit(this.value)" class="w-full accent-[#1E88E5] cursor-pointer" />
+                <div class="flex items-center justify-between gap-2 mt-2.5">
+                  <button onclick="adjustDailyLimit(-15)" class="flex-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 transition">- 15 Menit</button>
+                  <button onclick="adjustDailyLimit(15)" class="flex-1 py-2 rounded-xl bg-[#E3F2FD] hover:bg-blue-100 text-xs font-bold text-[#1E88E5] transition">+ 15 Menit</button>
+                </div>
+              </div>
+
+              <!-- Jadwal Tidur / Jam Bebas Gadget Otomatis -->
+              <div class="pt-3 border-t border-slate-100 space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <div>
+                    <h4 class="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">🌙 Jadwal Tidur Otomatis</h4>
+                    <p class="text-[10px] text-slate-500">Kunci Mode Anak otomatis saat jam istirahat</p>
+                  </div>
+                  <button onclick="toggleBedtime()" class="w-11 h-6 rounded-full p-1 transition ${cfg.bedtime_on ? 'bg-[#AB47BC]' : 'bg-slate-200'}">
+                    <div class="w-4 h-4 rounded-full bg-white shadow-xs transition transform ${cfg.bedtime_on ? 'translate-x-5' : 'translate-x-0'}"></div>
+                  </button>
+                </div>
+                <div class="grid grid-cols-2 gap-2 ${cfg.bedtime_on ? '' : 'opacity-60'}">
+                  <div>
+                    <label class="text-[10px] font-bold text-slate-500 block mb-1">Mulai Kunci</label>
+                    <input id="bedtime-start" type="time" value="${escapeHtml(cfg.bedtime_start || '20:00')}" onchange="saveBedtimeSchedule()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#AB47BC]" />
+                  </div>
+                  <div>
+                    <label class="text-[10px] font-bold text-slate-500 block mb-1">Buka Kembali</label>
+                    <input id="bedtime-end" type="time" value="${escapeHtml(cfg.bedtime_end || '06:00')}" onchange="saveBedtimeSchedule()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#AB47BC]" />
+                  </div>
+                </div>
+              </div>
+
+              <!-- Pesan Alasan Kunci Kustom (tampil & dibacakan TTS di HP Anak) -->
+              <div class="pt-3 border-t border-slate-100 space-y-2">
+                <h4 class="text-xs font-extrabold text-slate-800">💬 Pesan Layar Kunci Anak (Suara Otomatis)</h4>
+                <textarea id="lock-msg-input" rows="2" placeholder="Contoh: Waktunya makan malam & tidur ya, Nak!" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#AB47BC]">${escapeHtml(cfg.lock_msg || '')}</textarea>
+                <button onclick="saveLockMessage()" class="w-full py-2 rounded-xl bg-purple-50 hover:bg-purple-100 text-[#AB47BC] border border-purple-200 text-xs font-extrabold transition">
+                  Simpan Pesan Layar Kunci
+                </button>
+              </div>
+
+              <!-- PIN Orang Tua 4-Digit untuk Mode Anak -->
+              <div class="pt-3 border-t border-slate-100 space-y-2">
+                <div class="flex items-center justify-between">
+                  <div>
+                    <h4 class="text-xs font-extrabold text-slate-800">🔐 PIN Orang Tua (Mode Anak)</h4>
+                    <p class="text-[10px] text-slate-500">Mencegah anak melepas Kode Keluarga sendiri</p>
+                  </div>
+                  <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${cfg.pin_ortu ? 'bg-[#E8F5E9] text-[#43A047]' : 'bg-slate-100 text-slate-500'}">${cfg.pin_ortu ? 'Aktif' : 'Belum Diatur'}</span>
+                </div>
+                <div class="flex gap-2">
+                  <input id="pin-ortu-input" type="password" inputmode="numeric" maxlength="4" value="${escapeHtml(cfg.pin_ortu || '')}" placeholder="4 digit angka" class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-black tracking-widest text-center focus:outline-none focus:ring-2 focus:ring-[#1E88E5]" />
+                  <button onclick="saveParentPin()" class="px-4 py-2 rounded-xl bg-[#1E88E5] hover:bg-blue-700 text-white text-xs font-extrabold transition">Simpan</button>
+                </div>
               </div>
             </div>
 
-            <!-- 3. IZINKAN / SEMBUNYIKAN 3 GAME EDUKASI -->
+            <!-- 4. IZIN FITUR & GAME DI MODE ANAK -->
             <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-xs">
               <div class="flex items-center justify-between mb-3">
                 <h3 class="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
-                  <i data-lucide="gamepad-2" class="w-4 h-4 text-emerald-600"></i> Izin Game di Mode Anak
+                  <i data-lucide="sliders" class="w-4 h-4 text-emerald-600"></i> Izin Fitur & Game di Mode Anak
                 </h3>
                 <span class="text-[10px] font-bold text-slate-400">Real-time</span>
               </div>
               <div class="space-y-2.5">
-                ${gameItems.map(g => {
-                  const isAllowed = izin[g.key] !== false;
+                ${moduleRows.map(g => {
+                  const isAllowed = cfg[g.key] !== false;
                   return `
                     <div class="flex items-center justify-between py-1.5 border-b border-slate-50 last:border-0">
                       <div class="flex items-center gap-2.5">
                         <div class="w-9 h-9 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-center text-lg">${g.emoji}</div>
                         <div>
-                          <p class="text-xs font-extrabold text-slate-800">${g.name}</p>
+                          <p class="text-xs font-extrabold text-slate-800">${g.label}</p>
                           <p class="text-[10px] text-slate-400">${g.desc}</p>
                         </div>
                       </div>
-                      <button onclick="toggleGamePermission('${g.key}')" class="px-2.5 py-1.5 rounded-xl text-[10px] font-extrabold transition active:scale-95 ${isAllowed ? 'bg-[#E8F5E9] text-[#43A047]' : 'bg-slate-100 text-slate-500'}">
-                        ${isAllowed ? 'Diizinkan' : 'Disembunyikan'}
+                      <button onclick="toggleGamePermission('${g.key}')" class="px-2.5 py-1.5 rounded-xl text-[10px] font-extrabold transition active:scale-95 ${isAllowed ? 'bg-[#E8F5E9] text-[#43A047]' : 'bg-rose-50 text-rose-600'}">
+                        ${isAllowed ? 'Diizinkan' : 'Diblokir'}
                       </button>
                     </div>
                   `;
@@ -2438,7 +2653,47 @@
               </div>
             </div>
 
-            <!-- 4. KELOLA VIDEO YOUTUBE RAMAH ANAK -->
+            <!-- 5. PROTEKSI PENUH HP ANAK (GRATIS — TANPA APK AGENT) -->
+            <div class="bg-gradient-to-br from-sky-50 to-purple-50 p-4 rounded-2xl border border-sky-200/80 shadow-xs space-y-3">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <h3 class="text-xs font-black text-slate-900 flex items-center gap-1.5">
+                    <i data-lucide="shield-check" class="w-4 h-4 text-[#1E88E5]"></i> Proteksi Penuh HP Anak (Gratis)
+                  </h3>
+                  <p class="text-[10px] text-slate-600 mt-0.5 leading-snug">Untuk <strong>benar-benar mengunci seluruh HP</strong> & memblokir TikTok, Roblox, serta YouTube reguler tanpa APK tambahan.</p>
+                </div>
+                <span class="shrink-0 text-[10px] font-black px-2 py-0.5 rounded-full ${setupDoneCount === 4 ? 'bg-[#43A047] text-white' : 'bg-white text-[#1E88E5] border border-sky-200'}">${setupDoneCount}/4</span>
+              </div>
+
+              <div class="space-y-2">
+                ${setupItems.map(item => {
+                  const done = !!cfg[item.key];
+                  return `
+                    <div class="bg-white/95 rounded-xl p-3 border ${done ? 'border-emerald-200' : 'border-slate-200/70'} space-y-1.5">
+                      <div class="flex items-start justify-between gap-2">
+                        <p class="text-[11px] font-extrabold ${done ? 'text-emerald-700' : 'text-slate-800'} leading-snug">${item.title}</p>
+                        <button type="button" onclick="toggleSetupChecklist('${item.key}')" class="shrink-0 px-2 py-0.5 rounded-lg text-[10px] font-extrabold transition ${done ? 'bg-[#43A047] text-white' : 'bg-slate-100 text-slate-500'}">
+                          ${done ? '✓ Aktif' : 'Tandai'}
+                        </button>
+                      </div>
+                      <p class="text-[10px] text-slate-500 leading-relaxed">${item.desc}</p>
+                      ${item.actionUrl ? `
+                        <a href="${item.actionUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-[10px] font-extrabold text-[#1E88E5] hover:underline pt-0.5">
+                          <i data-lucide="external-link" class="w-3 h-3"></i> ${item.actionLabel}
+                        </a>
+                      ` : ''}
+                      ${item.copyValue ? `
+                        <button type="button" onclick="copyTextQuick('${item.copyValue}', 'Host AdGuard Family DNS disalin!')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#E3F2FD] text-[#1E88E5] text-[10px] font-extrabold pt-0.5">
+                          <i data-lucide="copy" class="w-3 h-3"></i> ${item.actionLabel}
+                        </button>
+                      ` : ''}
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <!-- 6. KELOLA VIDEO YOUTUBE RAMAH ANAK -->
             <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-xs space-y-3">
               <div class="flex items-center justify-between">
                 <h3 class="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
@@ -2502,6 +2757,87 @@
       `;
     }
 
+    function copyTextQuick(text, successMsg) {
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(text).then(() => showToast(successMsg || 'Berhasil disalin!')).catch(() => prompt('Salin teks berikut:', text));
+      } else {
+        prompt('Salin teks berikut:', text);
+      }
+    }
+
+    async function toggleBedtime() {
+      const cfg = getChildConfig();
+      const next = !cfg.bedtime_on;
+      await patchChildConfig({ bedtime_on: next }, next ? `Jadwal tidur otomatis aktif (${cfg.bedtime_start}–${cfg.bedtime_end}) 🌙` : 'Jadwal tidur otomatis dimatikan.');
+    }
+
+    async function saveBedtimeSchedule() {
+      const s = document.getElementById('bedtime-start').value || '20:00';
+      const e = document.getElementById('bedtime-end').value || '06:00';
+      await patchChildConfig({ bedtime_start: s, bedtime_end: e }, `Jadwal tidur disimpan: ${s}–${e}`);
+    }
+
+    async function saveLockMessage() {
+      const msg = (document.getElementById('lock-msg-input').value || '').trim();
+      if (!msg) { showToast('Pesan layar kunci tidak boleh kosong.'); return; }
+      await patchChildConfig({ lock_msg: msg }, 'Pesan layar kunci anak berhasil disimpan!');
+    }
+
+    async function saveParentPin() {
+      const raw = (document.getElementById('pin-ortu-input').value || '').trim();
+      if (raw && !/^\d{4}$/.test(raw)) {
+        showToast('PIN Orang Tua harus tepat 4 digit angka (atau kosongkan untuk menonaktifkan).');
+        return;
+      }
+      await patchChildConfig({ pin_ortu: raw }, raw ? 'PIN Orang Tua 4-digit aktif di Mode Anak! 🔐' : 'PIN Orang Tua dinonaktifkan.');
+    }
+
+    async function triggerRemotePause() {
+      const cfg = getChildConfig();
+      if (isPauseActive(cfg)) {
+        await patchChildConfig({ pause_until: null }, 'Jeda istirahat dibatalkan, anak bisa lanjut bermain.');
+      } else {
+        const until = new Date(Date.now() + 5 * 60 * 1000).toISOString();
+        await patchChildConfig({ pause_until: until }, 'Mode Anak dijeda 5 menit untuk istirahat! ⏸️');
+      }
+    }
+
+    async function toggleSetupChecklist(key) {
+      const cfg = getChildConfig();
+      const next = !cfg[key];
+      await patchChildConfig({ [key]: next }, next ? 'Checklist proteksi ditandai aktif! ✅' : 'Status checklist diperbarui.');
+    }
+
+    async function syncLiveUsageToJournal() {
+      if (!currentKeluargaId) { showToast('Masuk akun keluarga terlebih dahulu.'); return; }
+      const used = Math.max(0, appState.parental.usedMinutesLive || 0);
+      if (used <= 0) { showToast('Belum ada durasi pemakaian Mode Anak hari ini.'); return; }
+      const cfg = getChildConfig();
+      const note = cfg.live_video_title
+        ? `Sinkron otomatis Mode Anak. Terakhir ditonton: ${cfg.live_video_title}`
+        : 'Sinkron otomatis dari pemakaian Mode Anak.';
+      const today = getTodayISO();
+      const { data, error } = await db.from('jurnal_gadget').insert({
+        keluarga_id: currentKeluargaId,
+        tanggal: today,
+        durasi_menit: used,
+        konten: 'Mode Anak (Otomatis)',
+        didampingi: true,
+        catatan: note
+      }).select().single();
+      if (error || !data) { showToast('Gagal mencatat ke jurnal.'); return; }
+      appState.gadgetLogs.unshift({
+        id: data.id,
+        tanggal: data.tanggal || today,
+        date: formatTimeLabel(data.created_at),
+        isToday: true,
+        duration: data.durasi_menit,
+        content: data.konten,
+        note: data.catatan
+      });
+      showToast(`${used} menit Mode Anak berhasil dicatat ke Jurnal!`);
+    }
+
     async function toggleRemoteLock() {
       if (!currentKeluargaId) return;
       const prevLock = appState.parental.isLocked;
@@ -2515,7 +2851,7 @@
         showToast('Gagal mengubah status kunci.');
         return;
       }
-      showToast(nextLock ? 'HP Anak berhasil dikunci seketika! 🔒' : 'Kunci HP Anak dibuka kembali 🔓');
+      showToast(nextLock ? 'Mode Anak berhasil dikunci seketika! 🔒' : 'Kunci Mode Anak dibuka kembali 🔓');
     }
 
     async function adjustExtraMinutes(delta) {
@@ -2552,20 +2888,25 @@
       const prevUsed = appState.parental.usedMinutesLive;
       const prevExtra = appState.parental.extraMinutes;
       const prevLocked = appState.parental.isLocked;
+      const prevCfg = getChildConfig();
+      const nextCfg = Object.assign({}, prevCfg, { pause_until: null, usage_stats: {}, usage_date: getTodayISO() });
       appState.parental.usedMinutesLive = 0;
       appState.parental.extraMinutes = 0;
       appState.parental.isLocked = false;
+      appState.parental.izinGame = nextCfg;
       render();
       const { error } = await db.from('keluarga').update({
         menit_terpakai: 0,
         tambahan_menit: 0,
         status_kunci: false,
+        izin_game: nextCfg,
         tanggal_main: getTodayISO()
       }).eq('id', currentKeluargaId);
       if (error) {
         appState.parental.usedMinutesLive = prevUsed;
         appState.parental.extraMinutes = prevExtra;
         appState.parental.isLocked = prevLocked;
+        appState.parental.izinGame = prevCfg;
         render();
         showToast('Gagal mereset timer HP Anak. Cek koneksi internet.');
         return;
@@ -2603,27 +2944,13 @@
     function copyChildLink() {
       const baseDir = window.location.origin + window.location.pathname.replace(/[^/]*$/, '');
       const url = `${baseDir}anak.html?kode=${encodeURIComponent(KODE_KELUARGA_AKTIF)}`;
-      if (navigator.clipboard) {
-        navigator.clipboard.writeText(url).then(() => showToast('Link Mode Anak disalin! Kirim ke HP anak.')).catch(() => prompt('Salin link Mode Anak berikut:', url));
-      } else {
-        prompt('Salin link Mode Anak berikut:', url);
-      }
+      copyTextQuick(url, 'Link Mode Anak disalin! Kirim ke HP anak.');
     }
 
     async function toggleGamePermission(gameKey) {
-      if (!currentKeluargaId) return;
-      const prev = Object.assign({ memory: true, tebak: true, gambar: true }, appState.parental.izinGame || {});
-      const current = Object.assign({}, prev, { [gameKey]: !prev[gameKey] });
-      appState.parental.izinGame = current;
-      render();
-      const { error } = await db.from('keluarga').update({ izin_game: current }).eq('id', currentKeluargaId);
-      if (error) {
-        appState.parental.izinGame = prev;
-        render();
-        showToast('Gagal mengubah izin game.');
-        return;
-      }
-      showToast(current[gameKey] ? 'Game diizinkan di Mode Anak ✅' : 'Game disembunyikan dari Mode Anak 🙈');
+      const cfg = getChildConfig();
+      const next = !(cfg[gameKey] !== false);
+      await patchChildConfig({ [gameKey]: next }, next ? 'Fitur diizinkan di Mode Anak ✅' : 'Fitur diblokir dari Mode Anak 🚫');
     }
 
     async function refreshChildVideos() {
