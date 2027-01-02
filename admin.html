@@ -194,7 +194,7 @@
 
     <!-- TAB 2: KONSULTASI GURU (LIVE CHAT) -->
     <div id="view-chat" class="hidden grid grid-cols-1 md:grid-cols-3 gap-5">
-      <div class="bg-white p-4 rounded-2xl shadow-xs border border-slate-200/80 h-[540px] flex flex-col">
+      <div id="chat-list-panel" class="bg-white p-4 rounded-2xl shadow-xs border border-slate-200/80 min-h-[240px] max-h-[70dvh] md:h-[540px] md:max-h-none flex flex-col">
         <div class="flex items-center justify-between mb-3">
           <h2 class="text-xs font-black uppercase tracking-wide text-slate-500">Pilih Orang Tua</h2>
           <span id="chat-unread-summary" class="hidden px-2 py-0.5 rounded-full bg-rose-100 text-rose-600 text-[10px] font-black">0 belum dibaca</span>
@@ -202,14 +202,20 @@
         <div id="chat-family-list" class="flex-1 overflow-y-auto space-y-2"></div>
       </div>
 
-      <div class="md:col-span-2 bg-white rounded-2xl shadow-xs border border-slate-200/80 h-[540px] flex flex-col overflow-hidden">
-        <div id="chat-header" class="bg-teal-600 text-white px-4 py-3 text-xs font-extrabold">
-          Pilih salah satu nama ibu di sebelah kiri untuk membuka chat.
+      <div id="chat-room-panel" class="hidden md:flex md:col-span-2 bg-white rounded-2xl shadow-xs border border-slate-200/80 h-[72dvh] min-h-[420px] md:h-[540px] flex-col overflow-hidden">
+        <div class="bg-teal-600 text-white px-3.5 py-3 flex items-center gap-2.5 shrink-0">
+          <button type="button" onclick="closeChatRoomMobile()" class="md:hidden w-8 h-8 rounded-xl bg-white/20 hover:bg-white/30 flex items-center justify-center shrink-0 transition" title="Kembali ke Daftar Orang Tua">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+          </button>
+          <div class="min-w-0 flex-1">
+            <p id="chat-header" class="text-xs font-extrabold truncate">Pilih salah satu nama ibu di sebelah kiri untuk membuka chat.</p>
+            <p id="chat-header-sub" class="hidden text-[10px] text-teal-100 truncate"></p>
+          </div>
         </div>
-        <div id="chat-messages" class="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-50">
+        <div id="chat-messages" class="flex-1 min-h-0 overflow-y-auto p-4 space-y-3 bg-slate-50">
           <p class="text-xs text-slate-400 text-center mt-10">Belum ada percakapan dipilih.</p>
         </div>
-        <div class="p-3 bg-white border-t border-slate-100 flex gap-2">
+        <div class="p-3 bg-white border-t border-slate-100 flex gap-2 shrink-0">
           <input id="guru-chat-input" type="text" placeholder="Tulis balasan sebagai Ibu Guru..." class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-teal-500" onkeydown="if(event.key==='Enter') sendGuruReply()" disabled />
           <button id="btn-guru-send" onclick="sendGuruReply()" class="bg-teal-600 hover:bg-teal-700 disabled:opacity-40 text-white px-4 rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition" disabled>
             <i data-lucide="send" class="w-4 h-4"></i> Kirim
@@ -832,6 +838,7 @@
       if (tab === 'chat') {
         loadUnreadCounts();
         renderChatFamilyList();
+        syncChatMobileView(!!selectedFamily);
       }
       if (tab === 'video') loadVideos();
       if (tab === 'admin') loadAdminUsers();
@@ -992,9 +999,12 @@
       if (selectedFamily && selectedFamily.id === id) {
         selectedFamily = null;
         document.getElementById('chat-header').textContent = 'Pilih salah satu nama ibu di sebelah kiri untuk membuka chat.';
+        const subEl = document.getElementById('chat-header-sub');
+        if (subEl) { subEl.textContent = ''; subEl.classList.add('hidden'); }
         document.getElementById('chat-messages').innerHTML = '<p class="text-xs text-slate-400 text-center mt-10">Belum ada percakapan dipilih.</p>';
         document.getElementById('guru-chat-input').disabled = true;
         document.getElementById('btn-guru-send').disabled = true;
+        syncChatMobileView(false);
       }
       showToast(`Akun ${nama} berhasil dihapus.`);
       loadFamilies();
@@ -1030,6 +1040,30 @@
         .subscribe();
     }
 
+    function syncChatMobileView(showRoom) {
+      const listPanel = document.getElementById('chat-list-panel');
+      const roomPanel = document.getElementById('chat-room-panel');
+      if (!listPanel || !roomPanel) return;
+      if (showRoom) {
+        listPanel.classList.add('hidden', 'md:flex');
+        listPanel.classList.remove('flex');
+        roomPanel.classList.remove('hidden');
+        roomPanel.classList.add('flex');
+      } else {
+        listPanel.classList.remove('hidden');
+        listPanel.classList.add('flex');
+        roomPanel.classList.add('hidden', 'md:flex');
+        roomPanel.classList.remove('flex');
+      }
+      lucide.createIcons();
+    }
+
+    function closeChatRoomMobile() {
+      selectedFamily = null;
+      syncChatMobileView(false);
+      renderChatFamilyList();
+    }
+
     function renderChatFamilyList() {
       const el = document.getElementById('chat-family-list');
       if (families.length === 0) {
@@ -1054,7 +1088,7 @@
           ? 'bg-teal-50 border-teal-300'
           : (unread > 0 ? 'bg-rose-50/60 border-rose-200 hover:bg-rose-50' : 'bg-white border-slate-100 hover:bg-slate-50');
         return `
-          <button onclick="selectChatFamily('${f.id}')" class="w-full text-left p-3 rounded-xl border transition flex items-center justify-between gap-2 ${cardStyle}">
+          <button onclick="selectChatFamily('${escapeHtml(f.id)}')" class="w-full text-left p-3 rounded-xl border transition flex items-center justify-between gap-2 ${cardStyle}">
             <div class="min-w-0">
               <div class="flex items-center gap-1.5">
                 ${unread > 0 ? '<span class="w-2 h-2 rounded-full bg-rose-500 shrink-0 animate-pulse"></span>' : ''}
@@ -1062,10 +1096,14 @@
               </div>
               <p class="text-[10px] text-slate-500 truncate mt-0.5">Ananda ${escapeHtml(f.nama_anak)} &bull; ${escapeHtml(f.kode_keluarga)}</p>
             </div>
-            ${unread > 0 ? `<span class="shrink-0 min-w-[22px] h-5 px-1.5 rounded-full bg-rose-500 text-white text-[10px] font-black flex items-center justify-center shadow-xs">${unread > 99 ? '99+' : unread}</span>` : ''}
+            <div class="flex items-center gap-1.5 shrink-0">
+              ${unread > 0 ? `<span class="min-w-[22px] h-5 px-1.5 rounded-full bg-rose-500 text-white text-[10px] font-black flex items-center justify-center shadow-xs">${unread > 99 ? '99+' : unread}</span>` : ''}
+              <i data-lucide="chevron-right" class="w-4 h-4 text-slate-300 md:hidden"></i>
+            </div>
           </button>
         `;
       }).join('');
+      lucide.createIcons();
     }
 
     async function selectChatFamily(id) {
@@ -1077,9 +1115,21 @@
       updateGlobalUnreadBadge();
       renderChatFamilyList();
 
-      document.getElementById('chat-header').textContent = `Konsultasi: ${selectedFamily.nama_orang_tua} (Ananda ${selectedFamily.nama_anak})`;
+      document.getElementById('chat-header').textContent = selectedFamily.nama_orang_tua;
+      const subEl = document.getElementById('chat-header-sub');
+      if (subEl) {
+        subEl.textContent = `Ananda ${selectedFamily.nama_anak} • ${selectedFamily.kode_keluarga}`;
+        subEl.classList.remove('hidden');
+      }
       document.getElementById('guru-chat-input').disabled = false;
       document.getElementById('btn-guru-send').disabled = false;
+
+      // Di HP, buka ruang chat sebagai tampilan terpisah menggantikan daftar orang tua
+      syncChatMobileView(true);
+      if (window.innerWidth < 768) {
+        const room = document.getElementById('chat-room-panel');
+        if (room) room.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
 
       if (hadUnread) markFamilyMessagesRead(id);
       await fetchAndRenderMessages(id);
